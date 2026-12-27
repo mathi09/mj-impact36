@@ -35,7 +35,7 @@ export async function loadMembers(db: Db, orgId: string): Promise<Member[]> {
         .from("programme_managers")
         .select("user_id, programme:programmes!inner(id, code, archived_at)")
         .eq("organisation_id", orgId)
-        .is("programmes.archived_at", null)
+        .is("programme.archived_at", null)
         .order("programme_id")
         .order("user_id")
         .range(from, to),
@@ -45,7 +45,7 @@ export async function loadMembers(db: Db, orgId: string): Promise<Member[]> {
         .from("cohort_coaches")
         .select("user_id, cohort:cohorts!inner(code, programme_id, archived_at)")
         .eq("organisation_id", orgId)
-        .is("cohorts.archived_at", null)
+        .is("cohort.archived_at", null)
         .order("cohort_id")
         .order("user_id")
         .range(from, to),

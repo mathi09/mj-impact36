@@ -1,0 +1,6 @@
+# Another web server handles HTTPS and passes visitors on to HTTP_PORT of this one.
+services:
+  web:
+    environment:
+      TRUSTED_PROXIES: private_ranges
+    ports: ["${HTTP_ADDRESS:-127.0.0.1}:${HTTP_PORT:-8080}:80"]

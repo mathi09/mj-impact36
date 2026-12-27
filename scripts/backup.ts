@@ -10,11 +10,13 @@
  * On a server, "daily" keeps running and makes one every day, and "check" says
  * whether the newest one is recent.
  */
+import { basename } from "node:path";
 import { config } from "dotenv";
 import { askSecret } from "./lib/ask";
 import { everyDay, isRecent, makeBackup, readBackup, replaceWith, summary } from "./lib/backup";
 import { confirmed } from "./lib/confirm";
 import { command } from "./lib/plain-errors";
+import { onServer } from "./lib/postgres";
 
 config({ path: ".env.local", quiet: true });
 
@@ -23,12 +25,15 @@ async function restore(file: string): Promise<void> {
   if (content === "locked" && process.stdin.isTTY) content = readBackup(file, await askSecret("Passphrase of this backup (it is not shown): "));
   if (content === "locked") throw new Error("The passphrase does not fit this backup, or the file was changed.");
   if (content.isOlder) console.log("This backup was made with an older version of the application. Its tables are brought up to date after the rows are back.");
-  console.log(`This replaces everything in the database (${summaryOrEmpty()}) with the content of ${file}.`);
+  console.log(`This replaces everything in the database (${summaryOrEmpty()}) with the content of ${basename(file)}.`);
   if (!(await confirmed("restore"))) return;
   replaceWith(content.rebuild);
   console.log(`Restored: ${summary()}. Everyone has to sign in again.`);
   console.log("Personal details that were removed after this backup was made are back. Remove them again (see docs/RETENTION.md).");
 }
+
+/** On a server the folder has another name outside the container. */
+const shown = (file: string) => (onServer() ? basename(file) : file);
 
 /** A new server has no tables yet. */
 function summaryOrEmpty(): string {
@@ -43,7 +48,7 @@ const [action, file] = process.argv.slice(2);
 try {
   if (action === "backup") {
     const { file: name, bytes, sealed, removed } = makeBackup();
-    console.log(`Saved ${name} (${Math.ceil(bytes / 1024)} KB${sealed ? ", encrypted" : ""}): ${summary()}.`);
+    console.log(`Saved ${shown(name)} (${Math.ceil(bytes / 1024)} KB${sealed ? ", encrypted" : ""}): ${summary()}.`);
     if (removed.length) console.log(`Removed ${removed.length} old backup(s).`);
     console.log(
       sealed

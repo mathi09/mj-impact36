@@ -34,8 +34,10 @@ yarn-error.log*
 .env*
 !.env.example
 
-# copies of the local database, with personal details
+# copies of the database, with personal details, and what belongs to one server only
 /backups/
+/deploy/backups/
+/deploy/certificates/
 
 # local state of the Supabase command line
 /supabase/.temp/

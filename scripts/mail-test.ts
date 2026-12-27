@@ -7,13 +7,14 @@
 import { createMailer } from "../src/lib/mailer";
 import { setting } from "./lib/local";
 import { command } from "./lib/plain-errors";
+import { onServer } from "./lib/postgres";
 
 const [to] = process.argv.slice(2);
 if (!to?.includes("@")) {
   console.error(`Use: ${command("mail:test", "mail-test", "person@example.org")}`);
   process.exit(1);
 }
-if (!process.env.SMTP_HOST) throw new Error("SMTP_HOST is not set, so this installation sends no email. See .env.example.");
+if (!process.env.SMTP_HOST) throw new Error(`SMTP_HOST is not set, so this installation sends no email. ${onServer() ? "Fill in the mail settings in deploy/.env first." : "See .env.example."}`);
 const host = setting("SMTP_HOST");
 const send = createMailer({
   host,

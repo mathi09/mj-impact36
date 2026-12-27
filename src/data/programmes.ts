@@ -94,7 +94,7 @@ export async function loadOpenCohorts(db: Db, orgId: string, programmeId?: strin
     .select("id, code, name, programme_id, programme:programmes!inner(code, name)")
     .eq("organisation_id", orgId)
     .is("archived_at", null)
-    .is("programmes.archived_at", null)
+    .is("programme.archived_at", null)
     .order("code");
   return must(await (programmeId ? query.eq("programme_id", programmeId) : query));
 }

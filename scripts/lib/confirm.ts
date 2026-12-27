@@ -1,6 +1,6 @@
 import { createInterface } from "node:readline/promises";
 
-/** Asks for a word before something is deleted. "-- --yes" answers in advance. */
+/** Asks for a word before something is deleted. "--yes" answers in advance. */
 export async function confirmed(word: string): Promise<boolean> {
   if (process.argv.includes("--yes")) return true;
   if (process.stdin.isTTY) {
@@ -9,7 +9,7 @@ export async function confirmed(word: string): Promise<boolean> {
     prompt.close();
     if (answer.trim() === word) return true;
   }
-  console.log("Nothing was changed. Add -- --yes to skip the question.");
+  console.log(`Nothing was changed. Add ${process.env.PGHOST ? "" : "-- "}--yes to skip the question.`);
   process.exitCode = 1;
   return false;
 }

@@ -3,9 +3,10 @@ import { createInterface } from "node:readline/promises";
 
 /** Asks for something that must not appear on the screen. */
 export async function askSecret(question: string): Promise<string> {
-  process.stdout.write(question);
   const nowhere = new Writable({ write: (_chunk, _encoding, done) => done() });
+  // Before the question, so that not even a quick first letter shows.
   const prompt = createInterface({ input: process.stdin, output: nowhere, terminal: process.stdin.isTTY });
+  process.stdout.write(question);
   const answer = await prompt.question("");
   prompt.close();
   process.stdout.write("\n");

@@ -40,6 +40,8 @@ export default defineConfig({
     timezoneId: "Asia/Kuala_Lumpur",
     trace: "off",
     screenshot: "only-on-failure",
+    // A trial of the server on this computer signs its own certificate.
+    ignoreHTTPSErrors: /^https:\/\/localhost\b/.test(appURL),
     // A missing element fails within seconds, not at the end of the whole test.
     actionTimeout: 10_000,
     navigationTimeout: 20_000,

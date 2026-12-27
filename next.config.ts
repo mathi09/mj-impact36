@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // A folder with everything the server needs, for the image in deploy/Dockerfile.
+  output: process.env.STANDALONE ? "standalone" : undefined,
   // Every screen is private and depends on who is signed in, so nothing is
   // prerendered or shared between people.
   cacheComponents: false,

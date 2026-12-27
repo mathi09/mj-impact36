@@ -1,0 +1,13 @@
+# Only what the build needs. Never settings, backups or certificates.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!next.config.ts
+!public
+!src
+!scripts
+!supabase
+supabase/.temp
+supabase/.branches
+**/.env*

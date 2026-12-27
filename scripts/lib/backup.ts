@@ -1,6 +1,6 @@
 /** Copies the database to a file, puts it back, and does so every day on a server. */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { backupName, backupsAmong, DAY, isSealed, nextTime, PASSPHRASE_LENGTH, seal, tooOld, unseal, type Backup } from "./backup-file";
 import { allMigrations, announce, applyStatements, createHistory, emptyHistory } from "./migrations";
 import { postgres, psql } from "./postgres";
@@ -125,7 +125,7 @@ export async function everyDay(clock: string): Promise<never> {
     while (Date.now() < next.getTime()) await pause(Math.min(next.getTime() - Date.now(), 60_000));
     try {
       const { file, bytes, removed } = makeBackup();
-      console.log(`${new Date().toISOString()} Saved ${file} (${Math.ceil(bytes / 1024)} KB)${removed.length ? `, removed ${removed.length} old one(s)` : ""}.`);
+      console.log(`${new Date().toISOString()} Saved ${basename(file)} (${Math.ceil(bytes / 1024)} KB)${removed.length ? `, removed ${removed.length} old one(s)` : ""}.`);
       next = nextTime(new Date(), clock);
     } catch (error) {
       console.error(`${new Date().toISOString()} No backup was made: ${error instanceof Error ? error.message : error} The next try is in 15 minutes.`);

@@ -1,0 +1,58 @@
+# The door to the internet. No access log is kept: addresses of visitors and
+# links with a secret in them (/invite/..., /reset/...) never reach a file.
+{
+	admin off
+	# For visitors who use the number of the server instead of a name.
+	default_sni {$DOMAIN}
+	servers {
+		# Only set when another web server stands in front (compose.proxy.yml).
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+	}
+	log default {
+		level WARN
+		format filter {
+			wrap console
+			request delete
+		}
+	}
+}
+
+# Where the certificate comes from. ./impact360.sh setup chooses one.
+(automatic) {
+}
+(files) {
+	tls /certificates/certificate.pem /certificates/key.pem
+}
+(trial) {
+	tls internal
+}
+(proxy) {
+}
+
+{$SITE} {
+	import {$CERTIFICATE}
+	request_body {
+		max_size 5MB
+	}
+	reverse_proxy app:3000 {
+		# One address, that of the visitor. The application counts wrong passwords by it.
+		header_up X-Forwarded-For {client_ip}
+	}
+	handle_errors 502 503 504 {
+		header Content-Type "text/html; charset=utf-8"
+		header Retry-After 120
+		header Cache-Control no-store
+		respond <<HTML
+			<!doctype html>
+			<html lang="en">
+			<meta charset="utf-8">
+			<meta name="viewport" content="width=device-width, initial-scale=1">
+			<title>MJ Impact360</title>
+			<style>body{font:1.1rem/1.6 system-ui,sans-serif;color:#0f2a43;max-width:34rem;margin:15vh auto;padding:0 1.25rem}</style>
+			<h1>MJ Impact360</h1>
+			<p>The application is being updated or restarted. Try again in a few minutes. Everything that was saved is still there.</p>
+			<p lang="ms">Aplikasi sedang dikemas kini atau dimulakan semula. Cuba lagi dalam beberapa minit. Semua yang telah disimpan masih ada.</p>
+			</html>
+			HTML 503
+	}
+}
