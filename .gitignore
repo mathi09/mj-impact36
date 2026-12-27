@@ -39,6 +39,9 @@ yarn-error.log*
 /deploy/backups/
 /deploy/certificates/
 
+# texts of the screens, on their way to and from a native speaker
+/malay-texts.csv
+
 # local state of the Supabase command line
 /supabase/.temp/
 /supabase/.branches/

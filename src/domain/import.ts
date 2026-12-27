@@ -54,7 +54,7 @@ function separatorOf(text: string): string {
   return [",", ";", "\t"].reduce((best, next) => (width(next) > width(best) ? next : best));
 }
 
-export function readCsv(bytes: Uint8Array): CsvTable {
+export function readCsv(bytes: Uint8Array, maxRows = MAX_IMPORT_ROWS): CsvTable {
   if (bytes.byteLength > MAX_IMPORT_BYTES) throw new ImportFileError("tooBig");
   let text: string;
   try {
@@ -80,7 +80,7 @@ export function readCsv(bytes: Uint8Array): CsvTable {
     rows.push({ number: index + 1, cells: header.map((_, i) => (cells[i] ?? "").trim()) });
   });
   if (rows.length === 0) throw new ImportFileError("noRows");
-  if (rows.length > MAX_IMPORT_ROWS) throw new ImportFileError("tooLong");
+  if (rows.length > maxRows) throw new ImportFileError("tooLong");
   return { header, rows };
 }
 

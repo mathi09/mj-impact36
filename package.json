@@ -1,12 +1,12 @@
 {
   "name": "mj-impact360",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
-    "build:tools": "esbuild scripts/backup.ts scripts/mail-test.ts scripts/platform-admin.ts scripts/server-migrate.ts scripts/server-secrets.ts scripts/set-password.ts scripts/two-step-off.ts --bundle --platform=node --target=node22 --format=esm --out-extension:.js=.mjs --external:pg-native --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outdir=build/tools",
+    "build:tools": "esbuild scripts/backup.ts scripts/mail-test.ts scripts/platform-admin.ts scripts/reset-demo.ts scripts/server-migrate.ts scripts/server-secrets.ts scripts/set-password.ts scripts/two-step-off.ts --bundle --platform=node --target=node22 --format=esm --out-extension:.js=.mjs --external:pg-native --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outdir=build/tools",
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
@@ -29,7 +29,9 @@
     "user:password": "tsx scripts/set-password.ts",
     "user:two-step": "tsx scripts/two-step-off.ts",
     "mail:test": "tsx scripts/mail-test.ts",
-    "mail:catch": "tsx scripts/mail-catch.ts"
+    "mail:catch": "tsx scripts/mail-catch.ts",
+    "texts:export": "tsx scripts/texts.ts export",
+    "texts:import": "tsx scripts/texts.ts import"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
