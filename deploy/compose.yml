@@ -60,6 +60,9 @@ services:
       SITE: ${SITE}
       DOMAIN: ${DOMAIN}
       CERTIFICATE: ${CERTIFICATE}
+      PUBLIC_HOST: ${PUBLIC_HOST}
+      # Whatever a visitor claims in a header is ignored.
+      VISITOR: "{http.request.remote.host}"
     volumes:
       - ./caddy/web.caddyfile:/etc/caddy/Caddyfile:ro
       - ./certificates:/certificates:ro
@@ -89,7 +92,7 @@ services:
       SUPABASE_URL: http://api:8000
       SUPABASE_PUBLISHABLE_KEY: ${PUBLISHABLE_KEY}
       SUPABASE_SECRET_KEY: ${SECRET_KEY}
-      # Written by "web", which replaces whatever a visitor sent.
+      # Written by "web". Of several addresses the last one counts.
       CLIENT_ADDRESS_HEADER: x-forwarded-for
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]

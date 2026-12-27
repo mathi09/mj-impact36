@@ -11,6 +11,8 @@ const TABLES = ["public.*", "app.*", "auth.users", "auth.identities", "auth.mfa_
 const FIRST_RELEASE = "20261227000800";
 
 export const folder = () => process.env.BACKUP_FOLDER || "backups";
+/** A new server has no tables until its first start succeeds. */
+export const isEmpty = () => psql("select to_regclass('public.organisations') is null") === "t";
 export const summary = () =>
   psql("select (select count(*) from public.organisations) || ' organisation(s), ' || (select count(*) from public.participants) || ' participant(s), ' || (select count(*) from auth.users) || ' account(s)'");
 

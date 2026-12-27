@@ -1,6 +1,7 @@
 # Another web server handles HTTPS and passes visitors on to HTTP_PORT of this one.
+# Only that web server may reach the port: it is believed when it says who the visitor is.
 services:
   web:
     environment:
-      TRUSTED_PROXIES: private_ranges
+      VISITOR: "{http.request.header.X-Forwarded-For}"
     ports: ["${HTTP_ADDRESS:-127.0.0.1}:${HTTP_PORT:-8080}:80"]

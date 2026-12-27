@@ -13,7 +13,7 @@
 import { basename } from "node:path";
 import { config } from "dotenv";
 import { askSecret } from "./lib/ask";
-import { everyDay, isRecent, makeBackup, readBackup, replaceWith, summary } from "./lib/backup";
+import { everyDay, isEmpty, isRecent, makeBackup, readBackup, replaceWith, summary } from "./lib/backup";
 import { confirmed } from "./lib/confirm";
 import { command } from "./lib/plain-errors";
 import { onServer } from "./lib/postgres";
@@ -25,7 +25,7 @@ async function restore(file: string): Promise<void> {
   if (content === "locked" && process.stdin.isTTY) content = readBackup(file, await askSecret("Passphrase of this backup (it is not shown): "));
   if (content === "locked") throw new Error("The passphrase does not fit this backup, or the file was changed.");
   if (content.isOlder) console.log("This backup was made with an older version of the application. Its tables are brought up to date after the rows are back.");
-  console.log(`This replaces everything in the database (${summaryOrEmpty()}) with the content of ${basename(file)}.`);
+  console.log(`This replaces everything in the database (${isEmpty() ? "it has no tables yet" : summary()}) with the content of ${basename(file)}.`);
   if (!(await confirmed("restore"))) return;
   replaceWith(content.rebuild);
   console.log(`Restored: ${summary()}. Everyone has to sign in again.`);
@@ -35,18 +35,11 @@ async function restore(file: string): Promise<void> {
 /** On a server the folder has another name outside the container. */
 const shown = (file: string) => (onServer() ? basename(file) : file);
 
-/** A new server has no tables yet. */
-function summaryOrEmpty(): string {
-  try {
-    return summary();
-  } catch {
-    return "it has no tables yet";
-  }
-}
-
 const [action, file] = process.argv.slice(2);
 try {
-  if (action === "backup") {
+  if (action === "backup" && isEmpty()) {
+    console.log("The database has no tables yet, so there is nothing to back up.");
+  } else if (action === "backup") {
     const { file: name, bytes, sealed, removed } = makeBackup();
     console.log(`Saved ${shown(name)} (${Math.ceil(bytes / 1024)} KB${sealed ? ", encrypted" : ""}): ${summary()}.`);
     if (removed.length) console.log(`Removed ${removed.length} old backup(s).`);

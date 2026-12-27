@@ -4,10 +4,6 @@
 	admin off
 	# For visitors who use the number of the server instead of a name.
 	default_sni {$DOMAIN}
-	servers {
-		# Only set when another web server stands in front (compose.proxy.yml).
-		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
-	}
 	log default {
 		level WARN
 		format filter {
@@ -35,8 +31,11 @@
 		max_size 5MB
 	}
 	reverse_proxy app:3000 {
-		# One address, that of the visitor. The application counts wrong passwords by it.
-		header_up X-Forwarded-For {client_ip}
+		# The application only accepts forms that were sent from its own public address.
+		header_up X-Forwarded-Host {$PUBLIC_HOST}
+		header_up X-Forwarded-Proto https
+		# Where the visitor is. Wrong passwords are counted by it.
+		header_up X-Forwarded-For {$VISITOR}
 	}
 	handle_errors 502 503 504 {
 		header Content-Type "text/html; charset=utf-8"

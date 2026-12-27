@@ -10,7 +10,8 @@ COPY package.json package-lock.json ./
 # Packages may not run programs of their own while they are installed.
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY . .
-RUN STANDALONE=1 npm run build && npm run build:tools
+# The folder may come from somebody whose files nobody else can read. Here everybody may.
+RUN STANDALONE=1 npm run build && npm run build:tools && chmod -R a+rX .next/standalone .next/static public build supabase
 
 FROM ${NODE_IMAGE} AS app
 WORKDIR /app
@@ -28,7 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends postgresql-clie
 WORKDIR /tools
 ENV NODE_ENV=production
 COPY --from=build /src/build/tools ./
-COPY supabase/migrations ./supabase/migrations
+COPY --from=build /src/supabase/migrations ./supabase/migrations
 USER node
 LABEL org.impact360.image=tools
 ENTRYPOINT ["node"]

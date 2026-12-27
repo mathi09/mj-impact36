@@ -13,6 +13,7 @@
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
+    "test:server": "tsx scripts/test-server.ts",
     "db:start": "tsx scripts/db.ts start",
     "db:stop": "tsx scripts/db.ts stop",
     "db:update": "tsx scripts/db.ts update",

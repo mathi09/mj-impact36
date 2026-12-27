@@ -9,6 +9,8 @@ say() { printf '%s\n' "$@"; }
 die() { printf '%s\n' "$*" >&2; exit 1; }
 value() { sed -n "s/^$1=//p" .env | tail -1; }
 compose() { docker compose "$@"; }
+# Starts services and waits until they work.
+up() { compose up --detach --wait "$@" || die "Not everything started. Look for the reason with: ./impact360.sh logs"; }
 # Without a line for every container, so that the messages of the command itself stand out.
 quietly() { compose --progress quiet "$@"; }
 # A command that runs once, beside the application.
@@ -39,7 +41,9 @@ TEXT
 }
 
 need_docker() {
-  docker info >/dev/null 2>&1 || die "Docker is not running, or you may not use it. Try again with sudo, or start Docker."
+  local version
+  version=$(docker version --format '{{.Server.Version}}' 2>/dev/null) || die "Docker is not running, or you may not use it. Try again with sudo, or start Docker."
+  [ "${version%%.*}" -ge 25 ] || die "Docker $version is too old. Install version 25 or newer."
   docker compose version >/dev/null 2>&1 || die "Docker is here, but its Compose plugin is not. Install the package docker-compose-plugin."
 }
 need_setup() {
@@ -47,6 +51,8 @@ need_setup() {
   [ -f .env ] || die "This server is not set up yet. Run: ./impact360.sh setup"
   # The programs that read these run under other names. No secret is in them.
   chmod a+r caddy/*.caddyfile database-roles.sql 2>/dev/null || true
+  # Docker would make a missing folder for somebody else.
+  mkdir -p "$(value BACKUP_FOLDER)" || die "The folder for backups cannot be made. Make it yourself, or change BACKUP_FOLDER in $PWD/.env."
 }
 confirm() {
   [ "${2:-}" = --yes ] && return
@@ -72,10 +78,12 @@ setup() {
   fi
   site="https://$domain"; url="https://$domain"; files=compose.yml:compose.https.yml
   case $certificate in
-    automatic | files | trial) [ -z "${HTTPS_PORT:-}" ] || { url="$url:$HTTPS_PORT"; more="HTTPS_PORT=$HTTPS_PORT"$'\n'; } ;;
+    automatic | files | trial) ;;
     proxy) site="http://"; files=compose.yml:compose.proxy.yml ;;
     *) die "CERTIFICATE must be automatic, files, proxy or trial." ;;
   esac
+  # For a trial beside another web server, or a base image of your own.
+  [ -z "${HTTPS_PORT:-}" ] || { url="$url:$HTTPS_PORT"; more="HTTPS_PORT=$HTTPS_PORT"$'\n'; }
   [ -z "${HTTP_PORT:-}" ] || more+="HTTP_PORT=$HTTP_PORT"$'\n'
   [ -z "${NODE_IMAGE:-}" ] || more+="NODE_IMAGE=$NODE_IMAGE"$'\n'
 
@@ -88,6 +96,7 @@ COMPOSE_FILE=${COMPOSE_FILE:-$files}
 DOMAIN=$domain
 SITE=$site
 APP_URL=$url
+PUBLIC_HOST=${url#https://}
 CERTIFICATE=$certificate
 ${more}RUN_AS=$(id -u):$(id -g)
 
@@ -121,9 +130,9 @@ start() {
     for file in certificate.pem key.pem; do [ -f "certificates/$file" ] || die "$PWD/certificates/$file is missing."; done
   fi
   docker image inspect impact360-app impact360-tools >/dev/null 2>&1 || compose --profile tools build
-  compose up --detach --wait db auth
+  up db auth
   tool server-migrate.mjs
-  compose up --detach --wait --remove-orphans
+  up --remove-orphans
   say "" "MJ Impact360 is running. Its address is $(value APP_URL)"
 }
 
@@ -131,16 +140,16 @@ update() {
   need_setup
   # A base image of your own is not fetched from the internet.
   if [ -n "$(value NODE_IMAGE)" ]; then compose --profile tools build; else compose --profile tools build --pull; fi
-  compose up --detach --wait db
+  up db
   tool backup.mjs backup
-  compose up --detach --wait auth
+  up auth
   # Visitors see a short notice from here on, and nobody can write while the tables change.
   compose stop app
   if ! tool server-migrate.mjs; then
-    compose start --wait app
+    up --no-recreate --no-deps app
     die "The update stopped at the step above, which was undone. The earlier version is running again. Keep the message for whoever maintains the application."
   fi
-  compose up --detach --wait --remove-orphans
+  up --remove-orphans
   docker image prune --force --filter label=org.impact360.image >/dev/null
   say "" "Updated. MJ Impact360 is running at $(value APP_URL)"
 }
@@ -161,18 +170,20 @@ restore() {
 
 status() {
   need_setup
-  local folder newest
+  local folder newest works=0
   compose ps --all --format 'table {{.Service}}\t{{.Status}}'
   say ""
   if compose exec -T app node -e "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" 2>/dev/null; then
     say "The application works. Its address is $(value APP_URL)"
   else
+    works=1
     say "The application does not work. Look at: ./impact360.sh logs"
   fi
   folder=$(value BACKUP_FOLDER)
   newest=$(find "$folder" -maxdepth 1 -name 'mj-impact360-*' ! -name '*.unfinished' -printf '%f\n' 2>/dev/null | sort | tail -1)
   say "Newest backup: ${newest:-none}"
   say "Free space: $(df -h --output=avail "$(docker info --format '{{.DockerRootDir}}' 2>/dev/null)" 2>/dev/null | tail -1 | tr -d ' ') for the database, $(df -h --output=avail "$folder" | tail -1 | tr -d ' ') for backups"
+  return $works
 }
 
 new_keys() {
@@ -183,7 +194,7 @@ new_keys() {
   { grep -vE '^(JWT_SECRET|JWT_PRIVATE_KEYS|JWT_PUBLIC_KEYS|PUBLISHABLE_KEY|SECRET_KEY)=' .env; docker run --rm --network none impact360-tools server-secrets.mjs keys; } > .env.unfinished
   mv .env.unfinished .env
   compose exec -T db psql -U supabase_admin -d postgres -qc 'delete from auth.sessions'
-  compose up --detach --wait
+  up
   say "" "The keys are new."
 }
 
@@ -201,7 +212,7 @@ case $command in
   setup) setup ;;
   start) start ;;
   stop) need_setup; compose stop ;;
-  restart) need_setup; compose up --detach --wait --force-recreate --no-deps app web ;;
+  restart) need_setup; up --force-recreate --no-deps app web ;;
   status) status ;;
   logs) need_setup; compose logs --tail 200 "$@" ;;
   admin) need_setup; tool platform-admin.mjs "$@" ;;

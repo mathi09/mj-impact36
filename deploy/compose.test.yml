@@ -1,0 +1,5 @@
+# Only for "npm run test:server" on a developer's computer. Opens the inside to
+# programs on the same computer. Never use it for real data.
+services:
+  api: { ports: ["127.0.0.1:18000:8000"], networks: [inside, outside] }
+  db: { ports: ["127.0.0.1:15432:5432"], networks: [inside, outside] }
