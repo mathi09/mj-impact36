@@ -1,0 +1,152 @@
+# Implementation status
+
+Version 0.1.0, 27 December 2026.
+
+The first complete workflow works from sign-in to a report shared with a funder: enrol, take attendance, assess before and after, follow up, review, approve, share. It runs on one computer with fictional data. It is not ready for real participants. What that takes is listed in [docs/PRODUCTION_CHECKLIST.md](docs/PRODUCTION_CHECKLIST.md).
+
+"Works" in this document means that an automated test covers it and passed. Section 2 names the test for each requirement of the specification.
+
+## 1. Checks that were run
+
+On Linux with Node.js 22, Docker 29 and Chromium, on the version described here:
+
+| Command | Result |
+| --- | --- |
+| `npm run lint` | Passed, no warnings |
+| `npm run typecheck` | Passed |
+| `npm test` | 180 of 180 passed |
+| `npm run test:integration` | 80 of 80 passed |
+| `npm run build` | Passed |
+| `npm run test:e2e` | 77 of 77 passed, against the production build |
+| `npm audit` | 0 known vulnerabilities on that day |
+
+Also done by hand:
+
+- The results of the demonstration were worked out again from the exported data file with a separate Python program. Matched people, means, gain and the number above 50% were the same.
+- The README was followed from an empty folder: install, start, add the demonstration, sign in with every account. Then a first organisation was set up from an empty database, up to the first enrolled person.
+- One user opened a programme with 2,010 invented people, 1,990 of them with scores before and after. The slowest page took half a second. The dashboard, a report, the data file and a separate calculation in the database gave the same results.
+- A backup was restored after the data had been changed on purpose, and into an empty database. Every table was identical to the original. A damaged file, and a file from another version of the tables, changed nothing.
+
+## 2. Acceptance tests of the specification
+
+| Requirement | Test |
+| --- | --- |
+| Dashboard and report show 24 enrolled, 20 matched, 83.33%, 4.65, 9.20, 4.55, 20 improved, 18 above 50%, 20 at 50% or more | `tests/e2e/demo.spec.ts`, `tests/integration/demo.test.ts`, `tests/unit/comparison.test.ts` |
+| The same figures worked out by the database alone | `tests/integration/demo.test.ts` |
+| 0 to 4, 4 to 4, 8 to 6, target out of reach because of the scale | `tests/unit/comparison.test.ts` |
+| Negative profit at the start, missing values | `tests/unit/outcomes.test.ts`, `tests/integration/measurement.test.ts` |
+| Different assessment versions, no matches | `tests/unit/comparison.test.ts`, `tests/unit/report.test.ts`, `tests/integration/measurement.test.ts` |
+| Importing twice adds nobody | `tests/integration/participants.test.ts`, `tests/e2e/import.spec.ts` |
+| Browser journey from sign-in to approval, still there after a reload | `tests/e2e/journey.spec.ts` |
+| Both languages, phone and desktop, no sideways scrolling at 360 px | `tests/e2e/screens.spec.ts` |
+| Print layout and content of the data file | `tests/e2e/demo.spec.ts`, `tests/e2e/journey.spec.ts` |
+| Coach and unassigned cohort | `tests/integration/access.test.ts`, `tests/e2e/access.spec.ts` |
+| Another organisation, with known IDs | `tests/integration/access.test.ts`, `tests/e2e/access.spec.ts` |
+| Funder sees no draft, small group, participant or data file | `tests/integration/access.test.ts`, `tests/integration/reports.test.ts`, `tests/e2e/journey.spec.ts` |
+| Withdrawn research permission leaves the person out of a new research file | `tests/integration/reports.test.ts`, `tests/unit/export.test.ts` |
+| An approved report does not change after a correction | `tests/integration/reports.test.ts`, `tests/e2e/journey.spec.ts` |
+| Dashboard, report and data file agree, and differences are explained | `tests/integration/demo.test.ts`, `tests/unit/export.test.ts` |
+
+## 3. What works
+
+| Area | Included |
+| --- | --- |
+| Access | Sign-in by invitation, five roles, several organisations for one person, language choice, new password, suspension that works at once |
+| Programmes | Programme, cohorts, coaches, follow-up schedule, targets, archive and restore |
+| Participants | One record for each person, stable code, transfer with history, timeline, five permissions with history, removal of personal details |
+| Import | Template, column matching, errors by row, duplicates, confirmation, second check at confirmation |
+| Delivery | Training and coaching sessions, attendance for a whole cohort, corrections with a reason, private notes, coaching report for each session, list of outstanding reports, "My follow-ups" |
+| Measurement | Versioned questionnaires in two languages, direct scores or totals of questions, five business measures, corrections that keep the earlier answer |
+| Results | Dashboard, lists behind every count, targets, breakdowns, coverage at each point, fixed group over time |
+| Reports | Draft, review, approval, sharing, withdrawal, internal and funder copy, A4 print, small groups left out |
+| Data files | For monitoring or research, two layouts, data dictionary, export history |
+| Settings | Organisation, members, notices, measures, change history, retention review |
+| Platform | Organisations and their administrators, without access to participants |
+
+## 4. Not built
+
+- Email. Invitation links are passed on by hand, and `npm run user:password` replaces a forgotten password.
+- Two-step sign-in.
+- A record of who read a participant's record.
+- Import of scores or business values. Only participants can be imported.
+- Upload of evidence files. A text reference can be entered.
+- Comparison of several programmes or years.
+- Automatic backups. `npm run db:backup` works by hand, for the local database only.
+- Everything in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## 5. Known limits
+
+- **One computer.** The application answers only on the computer it runs on. Coaches need a server installation before they can use it on their phones.
+- **Small groups.** The protection covers each table and pairs of reports. It does not cover every combination of district, age and sector, or knowledge from outside. Totals such as "18 of 20" stay visible, as the specification asks. See [docs/FORMULAS.md](docs/FORMULAS.md), section 9.
+- **Approval.** One person can submit and approve the same report. The screen warns but does not stop it.
+- **Free text.** Names written into a group summary, a reason or a report are not found or removed automatically.
+- **Wrong passwords.** Eight for one email address within five minutes are allowed. The count is kept in the memory of one server process.
+- **Business values** have a reference month and the date they were typed in, but no separate date for when the question was asked.
+- **Date boxes** use the format of the browser. The chosen date is also written out in words, such as 27 December 2026.
+- **Results are descriptive.** There are no significance tests or confidence intervals, and no statement about causes.
+- **A report has one language.** Sentences that a manager writes are not translated.
+- **Secret key.** After it is replaced, old links to a search result open the full list.
+
+## 6. Not verified
+
+- Windows, macOS, Safari, Firefox, Edge and real phones
+- Installation on a server, HTTPS with a real certificate, and a Supabase project in the cloud
+- The Malay wording, by a native speaker
+- Use with a screen reader by a person. Only automatic accessibility checks were done, on every page.
+- Many people working at the same time
+- Security, by somebody who did not build the application
+- Compliance with any law or research ethics rule. Software cannot show that.
+
+## 7. Choices the specification left open
+
+- A participant's code in data files is random and differs for each programme. It is not the code that staff see.
+- The smallest group for funders can be set from 3 to 50. The default is 5.
+- A person who left the programme stays in the enrolment total. An enrolment entered by mistake does not count.
+- A coach can record that a permission was withdrawn, but not that it was given.
+- A searched name is encrypted in the page address, so that it does not appear in server logs or on a shared phone.
+- Each approved report is stored twice, as an internal and a funder copy, with a checksum that is checked each time it is opened.
+
+## 8. How to continue
+
+**Read first:** [AGENTS.md](AGENTS.md) (this version of Next.js differs from older ones), then [docs/ROLE_MATRIX.md](docs/ROLE_MATRIX.md) and [docs/FORMULAS.md](docs/FORMULAS.md).
+
+**Rules the code follows:**
+
+1. Pages read data through `src/data`, always with the rights of the signed-in person and always limited to the active organisation.
+2. Every change goes through `memberAction`, `platformAction` or `personalAction` in `src/server/action.ts`. Changes that touch several tables are functions in the database.
+3. The secret key gives full access to the database. Only invitations and the approval of a report use it (`privilegedClient`). It also encrypts searched names in addresses.
+4. Figures are calculated in `src/domain/metrics` and nowhere else. Raise `FORMULA_VERSION` when a result can change.
+5. Every text exists in both languages in `src/i18n/messages`. A test compares them.
+6. A page with a loading screen checks access in its layout (`src/server/gates.tsx`). Otherwise the answer is already sent as 200 before access is refused.
+7. Never put a name or other personal data into an address or a log.
+8. While nobody uses the application, the files in `supabase/migrations` may be edited. After that, add new files and never change old ones.
+
+**After a change to the tables:**
+
+```bash
+npm run db:reset
+```
+
+```bash
+npm run db:types
+```
+
+```bash
+npm run seed:demo
+```
+
+Then describe the new columns in `docs/DATA_DICTIONARY.md`. `npm test` names the ones that are missing.
+
+**Faster browser tests** against a running `npm run dev`:
+
+```bash
+E2E_BASE_URL=http://127.0.0.1:3000 npm run test:e2e -- tests/e2e/journey.spec.ts
+```
+
+**Next steps, in this order:**
+
+1. Walk through the demonstration with one manager and one coach, and write down what they stumble over.
+2. Let a native speaker correct the Malay texts in `src/i18n/messages` and the example notices.
+3. Work through the "Must" points of the production checklist: server, HTTPS, automatic backups, security check.
+4. Add email and two-step sign-in.
+5. Choose the first item of the roadmap together with the coaches.

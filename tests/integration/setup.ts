@@ -1,0 +1,6 @@
+import { removeTestWorkspaces } from "../helpers/workspace";
+
+/** Leaves only the demonstration behind. Set KEEP_TEST_DATA=1 to look at what a failed run left. */
+export async function teardown(): Promise<void> {
+  if (!process.env.KEEP_TEST_DATA) await removeTestWorkspaces();
+}

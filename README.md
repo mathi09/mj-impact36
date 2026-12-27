@@ -1,1 +1,205 @@
-# mj-impact36
+# MJ Impact360
+
+Community Programme Monitoring and Evaluation
+
+A web application for community programmes that train and coach people, in English and Bahasa Melayu. It answers three questions:
+
+- Who attended training, and who needs a follow-up call this week?
+- Among the people assessed both before and after training, how much did scores change?
+- What evidence can go into a funder report, and what is still unknown?
+
+**Status:** a tested pilot for one computer, with fictional data. Do not enter real participants before you have worked through the [checklist before real use](docs/PRODUCTION_CHECKLIST.md). What works, what does not, and how it was tested is listed in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+
+![Overview for a programme manager: 24 enrolled, 83.33% matched assessments, mean gain 4.55 points, 3 overdue actions](docs/images/overview.png)
+
+| On a coach's phone | What a funder sees |
+| --- | --- |
+| <img src="docs/images/follow-ups-phone.png" alt="My follow-ups with overdue actions" width="260"> | <img src="docs/images/funder-report.png" alt="Approved report, funder copy" width="560"> |
+
+Everything runs on your own computer. No cloud account, paid service or AI key is needed.
+
+## Set up
+
+You need:
+
+- [Node.js](https://nodejs.org) 22 or newer
+- [Docker](https://www.docker.com), started
+- About 6 GB of free disk space, and an internet connection for the first two steps
+
+Open a terminal in this folder and run these commands one after the other.
+
+1. Install the packages.
+
+   ```bash
+   npm ci
+   ```
+
+2. Start the local database. The first start downloads about 840 MB, which takes 3.4 GB on the disk.
+
+   ```bash
+   npm run db:start
+   ```
+
+3. Write the local settings to `.env.local`. The file is private and is never committed.
+
+   ```bash
+   npm run env:local
+   ```
+
+4. Add the demonstration.
+
+   ```bash
+   npm run seed:demo
+   ```
+
+5. Start the application.
+
+   ```bash
+   npm run dev
+   ```
+
+Open **http://127.0.0.1:3000**. The first visit to each page takes a few seconds while it is prepared.
+
+The application and the database answer only on this computer. Other devices on the same network cannot reach them. To check this for the database, run `docker ps`: every address in the column PORTS must begin with `127.0.0.1:`. Ports without an address are not open.
+
+## Sign in
+
+The password of every demonstration account is `Demo-Kedah-360`.
+
+| Role | Email address | Sees |
+| --- | --- | --- |
+| Programme manager | `farah@seripadi.example` | The whole programme. Start here. |
+| Coach, English | `meiling@seripadi.example` | Cohort KDEP-A only |
+| Coach, Bahasa Melayu | `kavitha@seripadi.example` | Cohort KDEP-B only |
+| Organisation administrator | `rohana@seripadi.example` | Everything in the organisation, with approval and settings |
+| Funder | `daniel@tabungcontoh.example` | One approved report |
+| Platform administrator | `platform@impact360.example` | Organisations and their administrators, no participants |
+| Manager of a second organisation, Bahasa Melayu | `hajar@bayu.example` | Only the other organisation, to show that the two are separate |
+
+Then follow the [five-minute walkthrough](docs/WALKTHROUGH.md).
+
+## Every day
+
+After a restart of the computer, start Docker and then:
+
+```bash
+npm run db:start
+```
+
+```bash
+npm run dev
+```
+
+Stop the application with Ctrl+C. Stop the database with the next command. Your data stays.
+
+```bash
+npm run db:stop
+```
+
+## Start the demonstration again
+
+```bash
+npm run demo:reset
+```
+
+This empties the local database and adds the demonstration again. It asks first, and it refuses if the database holds an organisation that is not marked as fictional. Do this before you show the demonstration, because its dates are set relative to the day it was added. "Due today" is only true on that day.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the application for local use |
+| `npm run build`, then `npm start` | Builds and starts the faster production version |
+| `npm run db:start`, `npm run db:stop` | Starts and stops the local database |
+| `npm run db:reset` | Deletes all data and builds the tables again. Asks first. |
+| `npm run db:delete` | Removes the local database from this computer. Asks first. |
+| `npm run db:backup` | Saves the local database to the folder `backups` |
+| `npm run db:restore -- backups/<file>` | Puts a saved database back. Asks first. |
+| `npm run db:types` | Updates the TypeScript types after a change to the tables |
+| `npm run env:local` | Writes the settings of the local database to `.env.local` |
+| `npm run seed:demo` | Adds the demonstration to an empty database |
+| `npm run demo:reset` | Empties the database and adds the demonstration again |
+| `npm run platform:admin -- person@example.org "Full Name"` | Creates a platform administrator |
+| `npm run user:password -- person@example.org` | Sets a new password for someone who forgot it |
+
+## Tests
+
+| Command | What it checks | Needs |
+| --- | --- | --- |
+| `npm run lint` and `npm run typecheck` | Code style and types | Nothing |
+| `npm test` | Calculations, import, export, reports, wording in both languages, the data dictionary | Nothing |
+| `npm run test:integration` | Access rules, workflow and demonstration figures in the database | Database with the demonstration |
+| `npm run test:e2e` | Complete journeys in a browser. Builds the application and starts it on port 3100 by itself. | Database with the demonstration, and a test browser |
+
+The browser tests need a test browser once on each computer:
+
+```bash
+npx playwright install chromium
+```
+
+The tests create their own organisations and delete them afterwards. They were run on Linux with Chromium. Windows, macOS and other browsers were not tested.
+
+## Your own organisation
+
+1. Start with an empty database: run `npm run db:reset`.
+2. Create the first platform administrator:
+
+   ```bash
+   npm run platform:admin -- person@example.org "Full Name"
+   ```
+
+3. Sign in, add the organisation and invite its administrator. The application shows an invitation link that you pass on yourself, because it sends no email.
+4. The administrator opens the link, checks the list of districts under Settings, Organisation (it starts with the districts of Kedah), creates a programme with its cohorts, and invites managers and coaches.
+
+For anything other than a trial with invented data, read the [checklist before real use](docs/PRODUCTION_CHECKLIST.md) first.
+
+## When something does not work
+
+| What you see | What to do |
+| --- | --- |
+| "Docker is not running" | Start Docker and wait until it is ready. |
+| "The sign-in service cannot be reached" | The database is not running. Run `npm run db:start`. |
+| "Missing or invalid settings" | Run `npm run env:local`, then start the application again. |
+| "Too many attempts" | Wait five minutes. |
+| The database does not start because a port is in use | Another Supabase project is probably running. Stop it, or change the ports in `supabase/config.jsonc` and run `npm run env:local` again. |
+| The application starts on another port than 3000 | Another program uses port 3000. Stop that program. Invitation links always use the address in `APP_URL`. |
+| Everything in the demonstration is overdue | Run `npm run demo:reset`. |
+| A user forgot the password | Run `npm run user:password -- person@example.org`. |
+
+## How it is built
+
+- **Next.js, TypeScript and Tailwind CSS.** Pages are built on the server. The browser never receives a database key.
+- **Supabase on your computer:** PostgreSQL 17, sign-in and a data interface.
+- **Two layers of access rules.** The server checks role and organisation on every page and action. The database checks them again with row-level security, so a changed address or a direct request does not help.
+- **One calculation module.** Dashboard, report and data file use the same code in `src/domain/metrics`, so they cannot disagree.
+- **Approved reports are stored copies.** Later corrections do not change them. A funder can open only the funder copy, in which small groups are already left out.
+
+| Folder | Content |
+| --- | --- |
+| `src/app` | Pages |
+| `src/components` | Building blocks of the pages |
+| `src/domain` | Calculations, report texts, import and export, without any database access |
+| `src/data` | Database queries |
+| `src/server` | Sign-in, access checks and all changes to data |
+| `src/i18n` | Texts in English and Bahasa Melayu |
+| `supabase/migrations` | Tables, access policies and database functions |
+| `scripts` | Demonstration and maintenance commands |
+| `tests` | Unit, database and browser tests |
+
+## Documents
+
+| Document | For |
+| --- | --- |
+| [Five-minute walkthrough](docs/WALKTHROUGH.md) | Programme manager |
+| [Role matrix](docs/ROLE_MATRIX.md) | Who may see and do what |
+| [Formula notes](docs/FORMULAS.md) | How every figure is calculated, with worked examples |
+| [Data dictionary](docs/DATA_DICTIONARY.md) | Data files, import, coded lists and database tables |
+| [Retention and removal](docs/RETENTION.md) | Organisation administrator |
+| [Checklist before real use](docs/PRODUCTION_CHECKLIST.md) | Institution and technical lead |
+| [Roadmap](docs/ROADMAP.md) | Later enhancements and the index research project |
+| [Build plan](docs/PLAN.md) | Decisions made at the start |
+| [Implementation status](IMPLEMENTATION_STATUS.md) | What works, what does not, and how to continue |
+
+## Licence
+
+No licence has been chosen for this project. Decide on one before you share the code outside your organisation. The packages it uses are open source and keep their own licences. The typeface Atkinson Hyperlegible Next is included with its licence in the folder of the font.

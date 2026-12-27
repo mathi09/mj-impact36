@@ -1,0 +1,9 @@
+/* Page numbers for printed reports. A separate file, because the style compiler removes page margin boxes. */
+@page {
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font-family: system-ui, sans-serif;
+    font-size: 8.5pt;
+    color: #52606d;
+  }
+}

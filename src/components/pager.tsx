@@ -1,0 +1,24 @@
+import { getI18n } from "@/server/i18n";
+import { href } from "@/server/programme";
+import { ButtonLink } from "./ui";
+
+const PAGE_SIZE = 50;
+
+export function pageOf<Row>(rows: Row[], requested: string | undefined): { rows: Row[]; page: number; pages: number } {
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = Math.min(pages, Math.max(1, Math.trunc(Number(requested)) || 1));
+  return { rows: rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, pages };
+}
+
+export async function Pager({ path, params, page, pages }: { path: string; params: Record<string, string | undefined>; page: number; pages: number }) {
+  const { t } = await getI18n();
+  if (pages < 2) return null;
+  const to = (n: number) => href(path, { ...params, page: n > 1 ? String(n) : undefined });
+  return (
+    <nav aria-label={t("common.page", { page, pages })} className="no-print flex flex-wrap items-center justify-center gap-3 border-t border-line p-4">
+      {page > 1 && <ButtonLink href={to(page - 1)}>{t("common.previous")}</ButtonLink>}
+      <span className="font-semibold">{t("common.page", { page, pages })}</span>
+      {page < pages && <ButtonLink href={to(page + 1)}>{t("common.next")}</ButtonLink>}
+    </nav>
+  );
+}
