@@ -1,4 +1,4 @@
-import { Download, TrendingUp } from "lucide-react";
+import { Download, TrendingUp, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import { ChangeBarChart } from "@/components/charts/change-bar";
 import { FilterBar } from "@/components/filter-bar";
@@ -125,6 +125,11 @@ export default async function OutcomesPage({ searchParams }: PageProps<"/outcome
             {!data.programme.archived_at && (
               <ButtonLink href={href("/outcomes/record", { programme: selected.id, cohort: view.params.cohort })} tone="primary" icon={TrendingUp}>
                 {t("outcomes.record")}
+              </ButtonLink>
+            )}
+            {session.role !== "coach" && !data.programme.archived_at && (
+              <ButtonLink href={href("/assessments/import", { programme: selected.id })} icon={Upload}>
+                {t("answerImport.link")}
               </ButtonLink>
             )}
             {session.role !== "coach" && (

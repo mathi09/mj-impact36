@@ -239,7 +239,7 @@ test("personal details are removed for good, and the history shows it without th
   await button(dialog, "Remove personal details").click();
   await expect(dialog.getByText("This person is still enrolled in a cohort that has not ended.")).toBeVisible();
 
-  await ws.manager.db.rpc("set_enrolment_status", { p_enrolment: enrolmentId, p_status: "withdrawn", p_on: new Date().toISOString().slice(0, 10), p_reason: "Halimah moved away" });
+  await ws.manager.db.rpc("set_enrolment_status", { p_enrolment: enrolmentId, p_status: "withdrawn", p_on: malaysianDate(), p_reason: "Halimah moved away" });
   await button(dialog, "Remove personal details").click();
   await saved(admin, "Personal details removed.");
   await expect(admin.getByRole("heading", { level: 1 })).toHaveText(code);

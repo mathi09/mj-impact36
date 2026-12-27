@@ -5,7 +5,33 @@ export type Database = {
   
   "public": {
           Tables: {
-            "assessment_items": {
+            "answer_imports": {
+                  Row: {
+                    "created_at": string,"created_by": string,"file_hash": string,"file_name": string,"id": string,"organisation_id": string,"programme_id": string,"replaced_count": number,"score_count": number,"value_count": number,"wave_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"file_hash": string,"file_name": string,"id"?: string,"organisation_id": string,"programme_id": string,"replaced_count": number,"score_count": number,"value_count": number,"wave_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"file_hash"?: string,"file_name"?: string,"id"?: string,"organisation_id"?: string,"programme_id"?: string,"replaced_count"?: number,"score_count"?: number,"value_count"?: number,"wave_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "answer_imports_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "answer_imports_organisation_id_programme_id_wave_id_fkey"
+      columns: ["organisation_id","programme_id","wave_id"]
+isOneToOne: false
+      referencedRelation: "programme_waves"
+      referencedColumns: ["organisation_id","programme_id","id"]
+    }
+                  ]
+                },"assessment_items": {
                   Row: {
                     "assessment_id": string,"instrument_version_id": string,"item_id": string,"organisation_id": string,"state": Database["public"]['Enums']["value_state"],"value": number | null
                   }
@@ -1262,6 +1288,9 @@ isOneToOne: false
                            },
 "forget_attempts":
 { Args: { "p_key_hash": string,"p_kind": string }; Returns: undefined
+                           },
+"import_answers":
+{ Args: { "p_check"?: string,"p_file_hash": string,"p_file_name": string,"p_programme": string,"p_reason"?: string,"p_rows": Json,"p_version"?: string,"p_wave": string }; Returns: Json
                            },
 "import_matches":
 { Args: { "p_batch": string }; Returns: {

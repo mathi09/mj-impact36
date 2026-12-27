@@ -55,6 +55,7 @@ Yes means within the person's own organisation. "Assigned" means only the assign
 | Hand an action to someone else | No | Yes | Assigned | No | No |
 | **Measurement** | | | | | |
 | Record and correct assessments and outcomes | No | Yes | Assigned | Assigned | No |
+| Import scores and business values from a file | No | Yes | Assigned | No | No |
 | Create and publish assessment templates | No | Yes | Yes | No | No |
 | See the Overview | No | Yes | Assigned | No | No |
 | Export pseudonymised data | No | Yes | Assigned | No | No |
@@ -73,7 +74,7 @@ Yes means within the person's own organisation. "Assigned" means only the assign
 | `/invite/[token]`, `/reset/[token]` | Whoever has the link. An invitation works once and for seven days, a link for a new password once and for one hour. |
 | `/api/health` | Everybody. It says only whether the application works. |
 | `/platform` | Platform administrator |
-| `/overview`, `/programmes`, `/programmes/[id]`, `/programmes/[id]/edit`, `/participants/new`, `/participants/import`, `/participants/import/[id]`, `/participants/import/template`, `/participants/[id]/edit`, `/assessments/templates`, `/assessments/templates/[id]`, `/outcomes/export`, `/reports`, `/reports/new`, `/reports/[id]`, `/reports/[id]/edit`, `/settings`, `/settings/notices`, `/settings/measures`, `/settings/exports` | Organisation administrator, programme manager |
+| `/overview`, `/programmes`, `/programmes/[id]`, `/programmes/[id]/edit`, `/participants/new`, `/participants/import`, `/participants/import/[id]`, `/participants/import/template`, `/participants/[id]/edit`, `/assessments/import`, `/assessments/import/template`, `/assessments/templates`, `/assessments/templates/[id]`, `/outcomes/export`, `/reports`, `/reports/new`, `/reports/[id]`, `/reports/[id]/edit`, `/settings`, `/settings/notices`, `/settings/measures`, `/settings/exports` | Organisation administrator, programme manager |
 | `/programmes/new`, `/settings/organisation`, `/settings/members`, `/settings/measures/new`, `/settings/audit`, `/settings/audit/reading`, `/settings/retention` | Organisation administrator |
 | `/today`, `/record`, `/participants`, `/participants/[id]`, `/sessions` and its pages, `/coaching`, `/follow-ups/new`, `/follow-ups/[id]`, `/assessments`, `/assessments/record`, `/assessments/[id]`, `/outcomes`, `/outcomes/record` | Organisation administrator, programme manager, coach |
 | `/shared-reports`, `/shared-reports/[id]` | Funder |
@@ -133,6 +134,7 @@ Signed-in people can write these fields directly, still limited by the policies 
 | Changed form fields, cookies, headers and sign-in limits | `tests/e2e/security.spec.ts` |
 | Half a sign-in opens nothing, rules for each role, limits on guessing, a lost phone | `tests/integration/two-step.test.ts`, `tests/e2e/two-step.spec.ts` |
 | Links for a new password: once, for one hour, same answer for every address | `tests/integration/password-links.test.ts`, `tests/e2e/mail.spec.ts` |
+| Answers from a file: only assigned programmes, only with permission, nothing replaced without a reason | `tests/integration/answer-import.test.ts`, `tests/e2e/answer-import.spec.ts` |
 
 ## Limits
 

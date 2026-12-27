@@ -122,6 +122,7 @@ for (const view of VIEWS) {
       "/participants/import",
       "/sessions/new",
       `/sessions/${r.training}/edit`,
+      "/assessments/import",
       "/assessments/templates",
       `/assessments/templates/${template}`,
       "/outcomes/export",

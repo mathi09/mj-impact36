@@ -56,7 +56,8 @@ Also done by hand:
 | Email (optional, off as delivered) | Invitations, a link for a forgotten password, and notices about changes to an account. Nothing goes to participants. |
 | Programmes | Programme, cohorts, coaches, follow-up schedule, targets, archive and restore |
 | Participants | One record for each person, stable code, transfer with history, timeline, five permissions with history, removal of personal details |
-| Import | Template, column matching, errors by row, duplicates, confirmation, second check at confirmation |
+| Import of participants | Template, column matching, errors by row, duplicates, confirmation, second check at confirmation |
+| Import of scores and business values | By participant code for one measurement point. Errors by row, the same file twice adds nothing, answers on record are replaced only with a reason and stay in the history. |
 | Delivery | Training and coaching sessions, attendance for a whole cohort, corrections with a reason, private notes, coaching report for each session, list of outstanding reports, "My follow-ups" |
 | Measurement | Versioned questionnaires in two languages, direct scores or totals of questions, five business measures, corrections that keep the earlier answer |
 | Results | Dashboard, lists behind every count, targets, breakdowns, coverage at each point, fixed group over time |
@@ -68,7 +69,6 @@ Also done by hand:
 
 ## 4. Not built
 
-- Import of scores or business values. Only participants can be imported.
 - Upload of evidence files. A text reference can be entered.
 - Comparison of several programmes or years.
 - Automatic backups. `npm run db:backup` works by hand, for the local database only.

@@ -37,3 +37,36 @@ export function parseMalaysianDate(text: string): IsoDate | null {
   const iso = `${match[3]}-${match[2]!.padStart(2, "0")}-${match[1]!.padStart(2, "0")}`;
   return isIsoDate(iso) ? iso : null;
 }
+
+const MONTH_NAMES = [
+  ["jan", "january", "januari"],
+  ["feb", "february", "februari"],
+  ["mar", "march", "mac"],
+  ["apr", "april"],
+  ["may", "mei"],
+  ["jun", "june"],
+  ["jul", "july", "julai"],
+  ["aug", "august", "ogos"],
+  ["sep", "sept", "september"],
+  ["oct", "october", "okt", "oktober"],
+  ["nov", "november"],
+  ["dec", "december", "dis", "disember"],
+];
+
+/**
+ * The first day of a month written as 2027-01, 01/2027, Jan 2027 or Januari 2027.
+ * Excel turns all of these into Jan-27, so two digits after a name are a year.
+ * A full date stands for its month.
+ */
+export function parseMonth(text: string): IsoDate | null {
+  const value = text.trim().toLowerCase();
+  const first = (year: string, month: number) => (month >= 1 && month <= 12 ? `${year}-${String(month).padStart(2, "0")}-01` : null);
+  let match = /^(\d{4})[-/.](\d{1,2})$/.exec(value);
+  if (match) return first(match[1]!, Number(match[2]));
+  match = /^(\d{1,2})[-/.](\d{4})$/.exec(value);
+  if (match) return first(match[2]!, Number(match[1]));
+  match = /^([a-z]+)[-/. ]*(\d{4}|\d{2})$/.exec(value);
+  if (match) return first(match[2]!.length === 2 ? `20${match[2]}` : match[2]!, MONTH_NAMES.findIndex((names) => names.includes(match![1]!)) + 1);
+  const date = parseMalaysianDate(value);
+  return date && `${date.slice(0, 7)}-01`;
+}

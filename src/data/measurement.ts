@@ -86,6 +86,21 @@ export async function loadResponses(db: Db, orgId: string, enrolmentId: string, 
 export type VersionRecord = Awaited<ReturnType<typeof loadResponses>>["versions"][number];
 export type ResponseRecord = Awaited<ReturnType<typeof loadResponses>>["responses"][number];
 
+/** The versions of one assessment that can be used, newest first, with their questions. */
+export async function loadUsableVersions(db: Db, orgId: string, instrumentId: string | null) {
+  if (!instrumentId) return [];
+  const rows = must(
+    await db
+      .from("instrument_versions")
+      .select(`${VERSION}, instrument:instruments!inner(name_en, name_ms), instrument_items(${ITEMS})`)
+      .eq("organisation_id", orgId)
+      .eq("instrument_id", instrumentId)
+      .neq("status", "draft")
+      .order("version", { ascending: false }),
+  );
+  return rows.map((v) => ({ ...v, instrument_items: v.instrument_items.sort((a, b) => a.position - b.position) }));
+}
+
 /** One response with its questions and every earlier revision. */
 export async function loadResponse(db: Db, orgId: string, id: string) {
   const row = maybe(

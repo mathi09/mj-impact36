@@ -75,16 +75,17 @@ export function readCsv(bytes: Uint8Array): CsvTable {
   const rows: CsvTable["rows"] = [];
   data.forEach((cells, index) => {
     if (index <= start || isEmpty(cells)) return;
-    const extra = cells.slice(header.length).some((c) => c.trim() !== "");
-    if (cells.length < header.length || extra) throw new ImportFileError("broken", index + 1);
-    rows.push({ number: index + 1, cells: cells.slice(0, header.length).map((c) => c.trim()) });
+    if (cells.slice(header.length).some((c) => c.trim() !== "")) throw new ImportFileError("broken", index + 1);
+    // Excel leaves out empty cells at the end of a row, so a shorter row is complete.
+    rows.push({ number: index + 1, cells: header.map((_, i) => (cells[i] ?? "").trim()) });
   });
   if (rows.length === 0) throw new ImportFileError("noRows");
   if (rows.length > MAX_IMPORT_ROWS) throw new ImportFileError("tooLong");
   return { header, rows };
 }
 
-const plain = (text: string) =>
+/** Lower case letters and digits only, to compare what people write with the words of the application. */
+export const plain = (text: string) =>
   text
     .normalize("NFKC")
     .toLowerCase()

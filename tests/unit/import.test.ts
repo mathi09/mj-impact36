@@ -42,10 +42,18 @@ describe("reading the file", () => {
     expect(readCsv(bytes(list(2000))).rows).toHaveLength(2000);
     expect(problem(list(2001))[0]).toBe("tooLong");
   });
-  it("names the row that has shifted columns", () => {
-    expect(problem("nama,telefon,daerah\nAmina,0123456789,Kota Setar\nBetty,0123456780\n")).toEqual(["broken", 3]);
-    expect(problem("nama,telefon\nAmina,0123456789,Kota Setar\n")).toEqual(["broken", 2]);
+  it("names the row that has more columns than the header", () => {
+    expect(problem("nama,telefon\nBetty,0123456780\nAmina,0123456789,Kota Setar\n")).toEqual(["broken", 3]);
     expect(problem('nama,telefon\n"Amina,0123456789\n')[0]).toBe("broken");
+  });
+});
+
+describe("rows from a spreadsheet", () => {
+  it("may end early, because Excel leaves out the last empty cells of some rows", () => {
+    expect(readCsv(bytes("nama,telefon,daerah\nAmina,0123456789,Kota Setar\nBetty\n")).rows[1]!.cells).toEqual(["Betty", "", ""]);
+  });
+  it("may have empty cells after the last heading", () => {
+    expect(readCsv(bytes("nama,telefon,,\nAmina,0123456789,,\n"))).toEqual({ header: ["nama", "telefon"], rows: [{ number: 2, cells: ["Amina", "0123456789"] }] });
   });
 });
 

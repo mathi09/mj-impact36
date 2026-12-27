@@ -265,7 +265,7 @@ export const en = {
     tooLong: "The file has more than 2,000 rows. Split it into smaller files.",
     notUtf8: "This file is not saved as UTF-8, so names could be damaged. In Excel choose File, Save As, CSV UTF-8, then try again.",
     noRows: "The file has a header but no rows.",
-    broken: "Row {row} of the file has a different number of columns. Check for a missing quotation mark or comma.",
+    broken: "Row {row} of the file has more columns than the header, or a quotation mark is missing. Correct it and try again.",
     needName: "Choose the column that holds the full name.",
     sameColumn: "This column is already used for another detail.",
     fields: {
@@ -618,7 +618,7 @@ export const ms: SameKeys<typeof en> = {
     tooLong: "Fail ini melebihi 2,000 baris. Pecahkan kepada fail yang lebih kecil.",
     notUtf8: "Fail ini tidak disimpan sebagai UTF-8, jadi nama mungkin rosak. Dalam Excel pilih File, Save As, CSV UTF-8, kemudian cuba lagi.",
     noRows: "Fail ini mempunyai tajuk lajur tetapi tiada baris.",
-    broken: "Baris {row} dalam fail mempunyai bilangan lajur yang berbeza. Semak tanda petikan atau koma yang tertinggal.",
+    broken: "Baris {row} dalam fail mempunyai lebih banyak lajur daripada baris tajuk, atau ada tanda petikan yang tertinggal. Betulkan dan cuba lagi.",
     needName: "Pilih lajur yang mengandungi nama penuh.",
     sameColumn: "Lajur ini sudah digunakan bagi butiran lain.",
     fields: {

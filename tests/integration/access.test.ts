@@ -113,6 +113,10 @@ beforeAll(async () => {
       p_items: [{ item_id: item, state: "recorded", value: 1 }],
     }),
   );
+  // A file with one answer, so that the history of such files is not empty.
+  const file = { p_programme: ws.programmeId, p_wave: ws.waves.fu30!, p_rows: [{ row: 2, code: "UJ-0001", assessment: { state: "recorded", assessed_on: today, score: 6 } }], p_file_name: "jawapan.csv", p_file_hash: sha256("jawapan"), p_version: ws.versionId };
+  const { check } = must(await manager.rpc("import_answers", file)) as { check: string };
+  expect(must(await manager.rpc("import_answers", { ...file, p_check: check }))).toMatchObject({ saved: true, scores: 1 });
   // Who opened a participant, and a decision to keep somebody's details.
   must(await ws.admin.db.from("organisations").update({ record_reading: true }).eq("id", ws.orgId).select("id"));
   maybe(await ws.coachA.db.rpc("log_reading", { p_participant: a.participantId }));
@@ -149,6 +153,7 @@ const calls = (db: Db): Record<string, PromiseLike<{ error: { message: string; c
   decide_import_row: db.rpc("decide_import_row", { p_row: ids.row, p_decision: "skip" }),
   commit_import: db.rpc("commit_import", { p_batch: ids.batch }),
   discard_import: db.rpc("discard_import", { p_batch: ids.batch }),
+  import_answers: db.rpc("import_answers", { p_programme: ws.programmeId, p_wave: ws.waves.post!, p_rows: [{ row: 2, code: "UJ-0001", assessment: { state: "recorded", assessed_on: today, score: 1 } }], p_file_name: "x.csv", p_file_hash: sha256("x"), p_version: ws.versionId }),
   create_session: db.rpc("create_session", { p_cohort: ws.cohortA, p_kind: "coaching", p_title: "Cubaan", p_session_date: today, p_facilitator_name: "Penceroboh" }),
   mark_attendance: db.rpc("mark_attendance", { p_session: ids.training, p_marks: [{ enrolment_id: a.enrolmentId, status: "absent" }], p_reason: "x" }),
   save_coaching_summary: db.rpc("save_coaching_summary", { p_session: ids.coaching, p_summary: "x", p_submit: true }),
@@ -286,11 +291,11 @@ describe("a coach", () => {
 
   it("never reaches reports, exports, imports or the change history", async () => {
     const seen = await visible(ws.coachA.db, await tables());
-    for (const name of ["reports", "report_snapshots", "report_publications", "report_shares", "report_members", "export_log", "export_members", "import_batches", "import_rows", "audit_events", "reading_log", "retention_holds", "invitations"]) {
+    for (const name of ["reports", "report_snapshots", "report_publications", "report_shares", "report_members", "export_log", "export_members", "import_batches", "import_rows", "answer_imports", "audit_events", "reading_log", "retention_holds", "invitations"]) {
       expect(seen, name).not.toHaveProperty(name);
     }
     const refused = calls(ws.coachA.db);
-    for (const name of ["log_export", "stage_import", "submit_report", "enrol_participant", "transfer_enrolment", "set_enrolment_status", "reassign_follow_up", "set_member"]) {
+    for (const name of ["log_export", "stage_import", "import_answers", "submit_report", "enrol_participant", "transfer_enrolment", "set_enrolment_status", "reassign_follow_up", "set_member"]) {
       expect(await answer(refused[name]!), name).toBe("42501");
     }
   });

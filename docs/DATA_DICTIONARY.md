@@ -263,7 +263,7 @@ Three more sets of codes appear on screen only as part of a sentence:
 
 ## 5. Database tables
 
-The database has 41 tables that the application uses. "May be empty" says whether the database accepts a row without this value.
+The database has 42 tables that the application uses. "May be empty" says whether the database accepts a row without this value.
 
 These columns mean the same in every table and are listed below each table without a description:
 
@@ -838,6 +838,21 @@ One business value of one person at one measurement point. Corrections add a new
 | `recorded_at` | date and time | No | When it was entered. |
 
 Also `id`, `organisation_id`, `programme_id`.
+
+#### `answer_imports`
+
+One row for each file that brought in answers. It says what was saved, and holds no answers.
+
+| Column | Type | May be empty | Meaning |
+| --- | --- | --- | --- |
+| `wave_id` | ID | No | The measurement point the answers were saved for. |
+| `file_name` | text | No | Name of the file. |
+| `file_hash` | text | No | Fingerprint of the file, to recognise the same file. |
+| `score_count` | whole number | No | Scores saved. |
+| `value_count` | whole number | No | Business values saved. |
+| `replaced_count` | whole number | No | How many of these replaced an earlier answer. |
+
+Also `id`, `organisation_id`, `programme_id`, `created_by`, `created_at`.
 
 ### Reports and exports
 

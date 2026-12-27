@@ -58,6 +58,13 @@ export async function accessibilityProblems(page: Page): Promise<string[]> {
   return violations.map((v) => `${new URL(page.url()).pathname} ${v.id}: ${v.nodes[0]?.html.slice(0, 180)}`);
 }
 
+/** Chooses a file through the dialog, as a person does. `setInputFiles` skips the click on the field. */
+export async function chooseFile(page: Page, label: string, path: string): Promise<void> {
+  const dialog = page.waitForEvent("filechooser");
+  await page.getByLabel(label).click();
+  await (await dialog).setFiles(path);
+}
+
 /** The record a form opened after saving. */
 export async function idFrom(page: Page): Promise<string> {
   await page.waitForURL(/\/[0-9a-f]{8}-[0-9a-f-]{27}$/);

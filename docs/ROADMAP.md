@@ -95,7 +95,6 @@ Review this order after the pilot. What coaches and participants tell you should
 
 ### Smaller improvements noted during development
 
-- Import of assessment scores from a file. Today only participants can be imported.
 - Comparison of several programmes or years in one report.
 - One report in both languages side by side. Today each report has one language.
 

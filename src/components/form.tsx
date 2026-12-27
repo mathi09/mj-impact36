@@ -120,6 +120,19 @@ function useUnsavedGuard(dirtyRef: RefObject<boolean>, active: boolean) {
 
 type Failure = Extract<ActionResult, { ok: false }> & { loose: [string, string][] };
 
+/** A browser refuses to send a file that was saved again or moved after it was chosen. Trying again would never help. */
+async function changedFile(data: FormData): Promise<string | undefined> {
+  for (const [name, value] of data) {
+    // A field without a file has no name. A file that is gone looks empty.
+    if (!(value instanceof File) || !value.name) continue;
+    const bytes = await value.slice(0, 1).arrayBuffer().then(
+      (part) => part.byteLength,
+      () => 0,
+    );
+    if (bytes === 0) return name;
+  }
+}
+
 export function ActionForm({
   action,
   children,
@@ -170,7 +183,8 @@ export function ActionForm({
           result = await action(data);
         } catch {
           // Entries stay in the form, so pressing the button again is a retry.
-          result = { ok: false, formError: t("errors.network") };
+          const changed = await changedFile(data);
+          result = changed ? { ok: false, fieldErrors: { [changed]: t("errors.fileChanged") } } : { ok: false, formError: t("errors.network") };
         }
         if (!result.ok) {
           // Errors for values without a visible field are listed at the top instead.
@@ -330,17 +344,44 @@ export function SelectField({
 /** `problem` is an error found in the browser, before anything is sent. */
 export function FileField({ name, label, hint, className, accept, problem, onFile }: FieldShellProps & { accept: string; problem?: string | null; onFile?: (file: File | undefined) => void }) {
   const { id, error, control } = useField(name, hint);
-  const shown = problem ?? error;
+  const { errors } = useFormState();
+  const input = useRef<HTMLInputElement>(null);
+  const before = useRef<FileList | null>(null);
+  // What the server said about an earlier file says nothing about the one chosen after it.
+  const [answered, setAnswered] = useState<object | null>(null);
+  const shown = problem ?? (answered === errors ? undefined : error);
+
+  useEffect(() => {
+    const element = input.current!;
+    const restore = () => {
+      if (before.current) element.files = before.current;
+    };
+    element.addEventListener("cancel", restore);
+    return () => element.removeEventListener("cancel", restore);
+  }, []);
+
   return (
     <Shell {...{ id, name, label, hint, className }} error={shown}>
       <input
+        ref={input}
         type="file"
         accept={accept}
         className="input h-auto py-2 file:mr-3 file:rounded file:border-0 file:bg-brand-wash file:px-3 file:py-1.5 file:font-semibold file:text-brand-dark"
         aria-required
         {...control}
         aria-invalid={shown ? true : undefined}
-        onChange={(event) => onFile?.(event.target.files?.[0])}
+        onClick={(event) => {
+          // A browser says nothing when the same file is chosen again, even if it was corrected in the meantime.
+          // So the field is emptied first, and filled again if the person closes the dialog without choosing.
+          const copy = new DataTransfer();
+          for (const file of event.currentTarget.files ?? []) copy.items.add(file);
+          before.current = copy.files;
+          event.currentTarget.value = "";
+        }}
+        onChange={(event) => {
+          setAnswered(errors);
+          onFile?.(event.target.files?.[0]);
+        }}
       />
     </Shell>
   );

@@ -1,4 +1,4 @@
-import { ClipboardCheck, ListChecks } from "lucide-react";
+import { ClipboardCheck, ListChecks, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import { AppLink } from "@/components/app-link";
 import { WaveChart } from "@/components/charts/wave-chart";
@@ -45,6 +45,11 @@ export default async function AssessmentsPage({ searchParams }: PageProps<"/asse
           {open && version && (
             <ButtonLink href={href("/assessments/record", { programme: selected.id, cohort: view.params.cohort })} tone="primary" icon={ClipboardCheck}>
               {t("assessments.record")}
+            </ButtonLink>
+          )}
+          {manager && open && (
+            <ButtonLink href={href("/assessments/import", { programme: selected.id })} icon={Upload}>
+              {t("answerImport.link")}
             </ButtonLink>
           )}
           {manager && (

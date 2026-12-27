@@ -60,3 +60,16 @@ export async function loadImport(db: Db, orgId: string, id: string) {
 }
 
 export type ImportRecord = NonNullable<Awaited<ReturnType<typeof loadImport>>>;
+
+/** Files with scores and business values, newest first. */
+export async function listAnswerImports(db: Db, orgId: string, programmeId: string) {
+  return must(
+    await db
+      .from("answer_imports")
+      .select("id, file_name, wave_id, score_count, value_count, replaced_count, created_at, author:profiles(full_name)")
+      .eq("organisation_id", orgId)
+      .eq("programme_id", programmeId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  );
+}

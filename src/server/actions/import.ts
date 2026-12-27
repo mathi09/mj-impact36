@@ -4,10 +4,11 @@ import { z } from "zod";
 import { maybe, must } from "@/data/client";
 import { loadDistricts } from "@/data/participants";
 import { malaysianDate } from "@/domain/dates";
-import { IMPORT_FIELDS, ImportFileError, MAX_IMPORT_BYTES, readCsv, readPerson, rowIdentity, type ColumnMapping, type CsvTable } from "@/domain/import";
+import { IMPORT_FIELDS, readPerson, rowIdentity } from "@/domain/import";
 import { oneOf, uuid } from "@/domain/validation";
 import { sha256 } from "@/lib/tokens";
 import { MANAGERS, memberAction, UserError } from "../action";
+import { csvUpload, readColumns, readUpload } from "../csv-upload";
 import { SECTOR_LABELS, STAGE_LABELS } from "../import-labels";
 
 export const previewImport = memberAction(
@@ -15,29 +16,12 @@ export const previewImport = memberAction(
   MANAGERS,
   z.object({
     cohort_id: uuid,
-    file: z.file("import.notCsv").refine((f) => f.size > 0 && /\.csv$/i.test(f.name), "import.notCsv"),
+    ...csvUpload,
     mapping: z.partialRecord(z.enum(IMPORT_FIELDS), z.string().regex(/^\d{0,3}$/)).default({}),
   }),
-  async ({ cohort_id, file, mapping: chosen }, session) => {
-    if (file.size > MAX_IMPORT_BYTES) throw new UserError("import.tooBig", "file");
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    let table: CsvTable;
-    try {
-      table = readCsv(bytes);
-    } catch (error) {
-      if (error instanceof ImportFileError) throw new UserError(`import.${error.problem}`, "file", { row: error.row ?? 0 });
-      throw error;
-    }
-
-    const mapping: ColumnMapping = {};
-    for (const field of IMPORT_FIELDS) {
-      const text = chosen[field];
-      if (!text) continue;
-      const index = Number(text);
-      if (index >= table.header.length) throw new UserError("errors.choose", `mapping.${field}`);
-      if (Object.values(mapping).includes(index)) throw new UserError("import.sameColumn", `mapping.${field}`);
-      mapping[field] = index;
-    }
+  async ({ cohort_id, file, matched, mapping: chosen }, session) => {
+    const { table, name, hash } = await readUpload(file, matched);
+    const mapping = readColumns(table, IMPORT_FIELDS, chosen, "mapping");
     if (mapping.full_name === undefined) throw new UserError("import.needName", "mapping.full_name");
 
     const options = { districts: await loadDistricts(session.db, session.orgId), today: malaysianDate(), sectors: SECTOR_LABELS, stages: STAGE_LABELS };
@@ -48,8 +32,8 @@ export const previewImport = memberAction(
     const id = must(
       await session.db.rpc("stage_import", {
         p_cohort: cohort_id,
-        p_file_name: file.name.slice(0, 200),
-        p_file_hash: sha256(bytes),
+        p_file_name: name,
+        p_file_hash: hash,
         p_mapping: mapping,
         p_rows: JSON.parse(JSON.stringify(rows)),
       }),

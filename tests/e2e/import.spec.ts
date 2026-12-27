@@ -37,8 +37,8 @@ test("a file with mistakes is refused, or previewed row by row", async () => {
   await go(manager, "/participants/import");
   await manager.getByLabel("CSV file").setInputFiles({ name: "old.csv", mimeType: "text/csv", buffer: Buffer.from([0x6e, 0x61, 0x6d, 0x61, 0x0a, 0xe9, 0x0a]) });
   await expect(manager.getByText("This file is not saved as UTF-8")).toBeVisible();
-  await manager.getByLabel("CSV file").setInputFiles(file("broken.csv", ["Only one column"]));
-  await expect(manager.getByText("Row 2 of the file has a different number of columns.")).toBeVisible();
+  await manager.getByLabel("CSV file").setInputFiles(file("broken.csv", [Array(20).fill("x").join(",")]));
+  await expect(manager.getByText("Row 2 of the file has more columns than the header")).toBeVisible();
 
   await manager.getByLabel("Cohort").selectOption({ label: "UJ-B Kumpulan Dua" });
   await manager.getByLabel("CSV file").setInputFiles(

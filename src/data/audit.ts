@@ -9,7 +9,7 @@ export const AUDIT_GROUPS = {
   participants: ["participants", "participant_identities", "participant_contacts", "retention_holds", "enrolments", "import_batches"],
   permissions: ["consent_records"],
   delivery: ["sessions", "attendance", "coaching_notes", "follow_ups"],
-  results: ["assessments", "outcome_records"],
+  results: ["assessments", "outcome_records", "answer_imports"],
   reports: ["reports", "report_shares"],
   exports: ["export_log"],
 } as const;
@@ -134,6 +134,9 @@ export async function loadReferences(db: Db, orgId: string, events: AuditEvent[]
     load("report_shares", (x) => db.from("report_shares").select("id, report:reports!inner(id, title, version)").eq("organisation_id", orgId).in("id", x), (r) => found.set(r.id, { label: `${r.report.title} v${r.report.version}`, href: `/reports/${r.report.id}` })),
     load("sessions", (x) => db.from("sessions").select("id, title").eq("organisation_id", orgId).in("id", x), (r) => found.set(r.id, { label: r.title, href: `/sessions/${r.id}` })),
     load("import_batches", (x) => db.from("import_batches").select("id, file_name").eq("organisation_id", orgId).in("id", x), (r) => found.set(r.id, { label: r.file_name, href: `/participants/import/${r.id}` })),
+    load("answer_imports", (x) => db.from("answer_imports").select("id, file_name, programme_id").eq("organisation_id", orgId).in("id", x), (r) =>
+      found.set(r.id, { label: r.file_name, href: `/assessments/import?programme=${r.programme_id}` }),
+    ),
     load("export_log", (x) => db.from("export_log").select("id, programme:programmes!inner(code)").eq("organisation_id", orgId).in("id", x), (r) => found.set(r.id, { label: r.programme.code, href: "/settings/exports" })),
     load("invitations", (x) => db.from("invitations").select("id, email").eq("organisation_id", orgId).in("id", x), (r) => found.set(r.id, { label: r.email })),
     load("participants", (x) => db.from("participants").select("id, code").eq("organisation_id", orgId).in("id", x), (r) => person(r.id, r)),
