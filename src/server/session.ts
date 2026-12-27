@@ -15,6 +15,10 @@ export interface Membership {
   isSynthetic: boolean;
   minGroupSize: number;
   defaultLanguage: Language;
+  /** Whoever sent a report for review cannot approve it. */
+  secondApprover: boolean;
+  /** Pages about one participant leave a line in the record of who opened them. */
+  recordReading: boolean;
 }
 
 /** A phone or tablet with an app that shows the codes for two-step sign-in. */
@@ -71,7 +75,7 @@ export const getSignIn = cache(async (): Promise<SignIn> => {
     db.from("profiles").select("full_name, preferred_language").eq("user_id", userId).maybeSingle(),
     db
       .from("memberships")
-      .select("organisation_id, role, organisations!inner(name, is_synthetic, min_group_size, default_language, archived_at)")
+      .select("organisation_id, role, organisations!inner(name, is_synthetic, min_group_size, default_language, second_approver, record_reading, archived_at)")
       .eq("user_id", userId)
       .eq("status", "active")
       .is("organisations.archived_at", null),
@@ -89,6 +93,8 @@ export const getSignIn = cache(async (): Promise<SignIn> => {
       isSynthetic: m.organisations.is_synthetic,
       minGroupSize: m.organisations.min_group_size,
       defaultLanguage: m.organisations.default_language,
+      secondApprover: m.organisations.second_approver,
+      recordReading: m.organisations.record_reading,
     }))
     .sort((a, b) => a.organisationName.localeCompare(b.organisationName));
   // The cookie is only a preference. It counts when it names a current membership.

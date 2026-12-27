@@ -129,7 +129,7 @@ export async function loadParticipant(db: Db, orgId: string, id: string) {
       .then(must),
     db
       .from("outcome_records")
-      .select(`id, enrolment_id, wave_id, recorded_at, state, ${WAVE}`)
+      .select(`id, enrolment_id, wave_id, recorded_at, asked_on, state, ${WAVE}`)
       .eq("organisation_id", orgId)
       .in(mine.column, mine.ids)
       .eq("is_current", true)

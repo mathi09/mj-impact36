@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, createWorkspace, enrol, type Workspace } from "../helpers/workspace";
+import { must } from "../../src/data/client";
+import { addDays, malaysianDate } from "../../src/domain/dates";
+import { PASSWORD, createWorkspace, draftReport, enrol, type Workspace } from "../helpers/workspace";
 import { PHONE, accessibilityProblems, button, expectNoSidewaysScroll, go, openAs, ready, saved, signIn } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
@@ -252,8 +254,76 @@ test("personal details are removed for good, and the history shows it without th
   await expect(admin.getByRole("row", { name: /Participant: changed/ }).first()).toBeVisible();
 });
 
+test("a decision to keep details longer stops their removal until it ends", async () => {
+  const { participantId, enrolmentId } = await enrol(ws, ws.cohortA, "Zaleha binti Ujian");
+  await ws.manager.db.rpc("set_enrolment_status", { p_enrolment: enrolmentId, p_status: "withdrawn", p_on: malaysianDate(), p_reason: "Moved away" });
+  await go(admin, `/participants/${participantId}`);
+  const code = (await admin.getByText(/^UJ-\d{4}$/).first().textContent())!;
+  await button(admin, `Keep longer: details of ${code}`).click();
+  let dialog = admin.getByRole("dialog");
+  await dialog.getByLabel("Keep until").fill(addDays(malaysianDate(), 200));
+  await button(dialog, "Save").click();
+  await expect(dialog.getByText("Enter this.")).toBeVisible();
+  await dialog.getByLabel("Reason").fill("An open question about the report");
+  expect(await accessibilityProblems(admin)).toEqual([]);
+  await button(dialog, "Save").click();
+  await saved(admin, /^The details are kept until /);
+  await expect(button(admin, `Remove personal details of ${code}`)).toHaveCount(0);
+
+  await go(admin, "/settings/retention");
+  const row = admin.getByRole("table", { name: "Kept longer" }).getByRole("row", { name: /Zaleha/ });
+  await expect(row).toContainText("An open question about the report");
+  await expect(row).toContainText("Ujian Pentadbir");
+  await button(row, `End the decision for ${code}`).click();
+  dialog = admin.getByRole("dialog");
+  await button(dialog, "End").click();
+  await saved(admin, "The usual review date counts again.");
+  await go(admin, `/participants/${participantId}`);
+  await expect(button(admin, `Remove personal details of ${code}`)).toBeVisible();
+});
+
+test("a second person approves, once the organisation asks for it", async () => {
+  await go(admin, "/settings/organisation");
+  await admin.getByLabel("A second person approves each report").check();
+  await admin.getByLabel("Keep a record of who opens a participant").check();
+  await button(admin, "Save").click();
+  await saved(admin, "Saved.");
+  const report = await draftReport(ws, { title: "Laporan orang kedua" });
+  await go(admin, `/reports/${report}`);
+  await button(admin, "Send for review").click();
+  await saved(admin, "Sent for review.");
+  await expect(admin.getByText(/In this organisation another administrator has to approve it/)).toBeVisible();
+  await expect(button(admin, "Approve")).toHaveCount(0);
+  await expect(button(admin, "Send back")).toBeVisible();
+  expect(await accessibilityProblems(admin)).toEqual([]);
+});
+
+test("the record of who opened a participant names the reader and the day", async ({ browser }) => {
+  expect(must(await ws.admin.db.from("organisations").select("record_reading").eq("id", ws.orgId).single()), "switched on in the settings by the test before").toEqual({ record_reading: true });
+  const { participantId } = await enrol(ws, ws.cohortA, "Mariam binti Ujian");
+  const coach = await openAs(browser, ws.coachA.email);
+  for (const path of [`/participants/${participantId}`, `/participants/${participantId}`]) await go(coach, path);
+  await coach.context().close();
+  await go(admin, `/participants/${participantId}`);
+  await admin.getByRole("link", { name: "Who opened this participant" }).click();
+  await ready(admin);
+  const lines = admin.getByRole("table", { name: "Participants opened" }).getByRole("row");
+  await expect(lines).toHaveCount(3);
+  await expect(lines.filter({ hasText: "Ujian Pembimbing Satu" })).toHaveCount(1);
+  await expect(lines.filter({ hasText: "Ujian Pentadbir" })).toHaveCount(1);
+  await expect(admin.locator("main"), "the list shows codes, not names").not.toContainText("Mariam");
+  // The second date is entered while the page still loads for the first one, and both count.
+  await admin.getByLabel("From").fill(addDays(malaysianDate(), -9));
+  await admin.getByLabel("To", { exact: true }).fill(addDays(malaysianDate(), -8));
+  await admin.getByLabel("To", { exact: true }).blur();
+  await admin.waitForURL((url) => ["participant", "from", "to"].every((name) => url.searchParams.has(name)));
+  await expect(admin.getByText("No lines match these filters.")).toBeVisible();
+  const kept = must(await ws.admin.db.from("reading_log").select("read_on").eq("participant_id", participantId));
+  expect(kept).toEqual([{ read_on: malaysianDate() }, { read_on: malaysianDate() }]);
+});
+
 test("settings are usable on a phone, in Malay and with a screen reader", async () => {
-  for (const path of ["/settings", "/settings/organisation", "/settings/members", "/settings/notices", "/settings/measures", "/settings/measures/new", "/settings/exports", "/settings/audit", "/settings/retention"]) {
+  for (const path of ["/settings", "/settings/organisation", "/settings/members", "/settings/notices", "/settings/measures", "/settings/measures/new", "/settings/exports", "/settings/audit", "/settings/audit/reading", "/settings/retention"]) {
     await go(admin, path);
     expect(await accessibilityProblems(admin)).toEqual([]);
   }
@@ -261,7 +331,7 @@ test("settings are usable on a phone, in Malay and with a screen reader", async 
   await go(admin, "/more");
   await button(admin, "Bahasa Melayu").last().click();
   await expect(admin.getByRole("heading", { level: 1 })).toHaveText("Lagi");
-  for (const path of ["/settings", "/settings/organisation", "/settings/members", "/settings/notices", "/settings/measures", "/settings/audit", "/settings/retention"]) {
+  for (const path of ["/settings", "/settings/organisation", "/settings/members", "/settings/notices", "/settings/measures", "/settings/audit", "/settings/audit/reading", "/settings/retention"]) {
     await go(admin, path);
     await expectNoSidewaysScroll(admin);
   }

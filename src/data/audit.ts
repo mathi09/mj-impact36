@@ -6,7 +6,7 @@ export const AUDIT_GROUPS = {
   access: ["memberships", "invitations", "programme_managers", "cohort_coaches"],
   settings: ["organisations", "consent_notices", "outcome_indicators", "instruments", "instrument_versions"],
   programmes: ["programmes", "cohorts", "programme_waves", "programme_targets"],
-  participants: ["participants", "participant_identities", "participant_contacts", "enrolments", "import_batches"],
+  participants: ["participants", "participant_identities", "participant_contacts", "retention_holds", "enrolments", "import_batches"],
   permissions: ["consent_records"],
   delivery: ["sessions", "attendance", "coaching_notes", "follow_ups"],
   results: ["assessments", "outcome_records"],
@@ -93,6 +93,7 @@ const FIELD_SOURCE: Record<string, string> = {
 const ENTITY_SOURCE: Partial<Record<AuditEntity, string>> = {
   participant_identities: "participants",
   participant_contacts: "participants",
+  retention_holds: "participants",
   programme_managers: "programmes",
   cohort_coaches: "cohorts",
 };

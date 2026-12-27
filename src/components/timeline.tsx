@@ -112,18 +112,19 @@ function buildTimeline(person: ParticipantRecord, i18n: I18n): TimelineEvent[] {
       });
     }
   }
-  // One line for each measurement, dated by its latest entry.
-  const outcomes = new Map<string, { at: string; wave: ParticipantRecord["outcomes"][number]["wave"]; count: number }>();
+  // One line for each measurement, on the latest day somebody was asked.
+  const outcomes = new Map<string, { on: string; wave: ParticipantRecord["outcomes"][number]["wave"]; count: number }>();
   for (const o of person.outcomes) {
     const key = `${o.enrolment_id}-${o.wave_id}`;
-    const entry = outcomes.get(key) ?? { at: o.recorded_at, wave: o.wave, count: 0 };
+    const on = o.asked_on ?? malaysianDate(new Date(o.recorded_at));
+    const entry = outcomes.get(key) ?? { on, wave: o.wave, count: 0 };
     if (o.state === "recorded") entry.count += 1;
-    if (o.recorded_at > entry.at) entry.at = o.recorded_at;
+    if (on > entry.on) entry.on = on;
     outcomes.set(key, entry);
   }
   for (const [key, o] of outcomes) {
     if (o.count > 0) {
-      add({ id: key, on: malaysianDate(new Date(o.at)), at: o.at, icon: TrendingUp, title: n("participants.event.outcomes", o.count, { wave: pick(o.wave, "label") }) });
+      add({ id: key, on: o.on, icon: TrendingUp, title: n("participants.event.outcomes", o.count, { wave: pick(o.wave, "label") }) });
     }
   }
   for (const x of person.transfers) {

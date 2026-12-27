@@ -74,7 +74,7 @@ Every file starts with these seven columns:
 | `value` | The number | Status is not `recorded`, or the variable uses `codes` |
 | `codes` | Chosen answers, joined by `\|` | Status is not `recorded`, or the variable uses `value` |
 | `unit` | Unit of the variable | Never |
-| `recorded_on` | Date of the assessment, YYYY-MM-DD | Business measures, or status is not `recorded` |
+| `recorded_on` | Date of the assessment, or the day a business value was asked, YYYY-MM-DD | Status is not `recorded`, or a business value was saved before this date was kept |
 | `reference_month` | Month the value describes, YYYY-MM | Variables without a month, or status is not `recorded` |
 | `source` | `self_reported` or `documented` | Scores, or status is not `recorded` |
 | `version` | Version of the assessment | Business measures, or status is not `recorded` |
@@ -103,6 +103,7 @@ An assessment appears as `score_` followed by its code in small letters. If a bu
 | the same with `_date` | `score_knowledge_v1_post_date` | Date of the assessment |
 | `<measure>_<wave>` | `monthly_sales_fu30` | Value, or chosen answers joined by `\|` |
 | the same with `_status` | `monthly_sales_fu30_status` | `recorded`, `missing` or `declined` |
+| the same with `_date` | `monthly_sales_fu30_date` | Day the person was asked. Empty for values saved before this date was kept |
 | the same with `_month` | `monthly_sales_fu30_month` | Month the value describes, for measures that need one |
 | the same with `_source` | `monthly_sales_fu30_source` | `self_reported` or `documented` |
 
@@ -262,7 +263,7 @@ Three more sets of codes appear on screen only as part of a sentence:
 
 ## 5. Database tables
 
-The database has 39 tables that the application uses. "May be empty" says whether the database accepts a row without this value.
+The database has 41 tables that the application uses. "May be empty" says whether the database accepts a row without this value.
 
 These columns mean the same in every table and are listed below each table without a description:
 
@@ -291,6 +292,8 @@ One row for each organisation, with its settings.
 | `min_group_size` | whole number | No | Smallest group a funder may see. 5 unless changed, from 3 to 50. |
 | `retention_months` | whole number | No | Months after the last cohort before a person comes up for retention review. 24 unless changed, from 1 to 240. |
 | `two_step_for` | code | No | Who must use two-step sign-in to open the organisation. Nobody unless changed. |
+| `second_approver` | yes or no | No | Yes when a report must be approved by somebody other than the person who submitted it. No unless changed. |
+| `record_reading` | yes or no | No | Yes when the application keeps a record of who opened a participant. No unless changed. |
 | `is_synthetic` | yes or no | No | Yes for a workspace that holds fictional people only. Shows a banner. |
 | `archived_at` | date and time | Yes | When the organisation was archived. Nobody can work in an archived organisation. |
 
@@ -600,6 +603,32 @@ One row for each line of an uploaded list.
 
 Also `id`, `organisation_id`, `programme_id`.
 
+#### `reading_log`
+
+Who opened a participant. Written only where the organisation switched it on. One row for each participant, reader and day. Rows older than twelve months are deleted when the next one is written.
+
+| Column | Type | May be empty | Meaning |
+| --- | --- | --- | --- |
+| `participant_id` | ID | No | The person whose page was opened. |
+| `reader_id` | ID | No | The member of staff who opened it. |
+| `read_on` | date | No | The day in Malaysia. |
+
+Also `organisation_id`. Only organisation administrators can read this table.
+
+#### `retention_holds`
+
+A decision to keep the personal details of one person longer. While it stands, the details cannot be removed.
+
+| Column | Type | May be empty | Meaning |
+| --- | --- | --- | --- |
+| `participant_id` | ID | No | The person. One decision at a time. |
+| `keep_until` | date | No | Last day of the decision. The person comes up for review again on the next day. |
+| `reason` | text | No | Why the details are kept, 3 to 300 characters. Not written to the change history. |
+| `decided_by` | ID | No | Who decided. |
+| `decided_at` | date and time | No | When. |
+
+Also `organisation_id`. Only organisation administrators can read this table.
+
 ### Sessions, coaching and actions
 
 #### `sessions`
@@ -805,7 +834,8 @@ One business value of one person at one measurement point. Corrections add a new
 | `supersedes_id` | ID | Yes | The value it replaced. |
 | `correction_reason` | text | Yes | Why it was corrected. |
 | `recorded_by` | ID | No | Who entered it. |
-| `recorded_at` | date and time | No | When it was entered. For measures without a month this is the only date. |
+| `asked_on` | date | Yes | Day the person was asked. Empty for values saved before this date was kept. |
+| `recorded_at` | date and time | No | When it was entered. |
 
 Also `id`, `organisation_id`, `programme_id`.
 
@@ -957,4 +987,4 @@ Four small tables in the schema `app` are out of reach of the data interface:
 - Home addresses, dates of birth, household members and household income.
 - Uploaded participant lists, after the import is confirmed or discarded.
 - Exported files. The export history keeps their fingerprint and the number of people and rows.
-- Who looked at a record. The change history covers changes, approvals and exports, not reading.
+- Who looked at a list, a session, a report or the Overview. If the organisation asks for it, the application records who opened the pages of one participant (`reading_log`). It never records what was read there.

@@ -1,4 +1,4 @@
-import { TIME_ZONE } from "@/domain/dates";
+import { malaysianDate, TIME_ZONE } from "@/domain/dates";
 import { roundForDisplay } from "@/domain/metrics/exact";
 import type { Language } from "@/domain/options";
 
@@ -25,14 +25,17 @@ const clock = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 
+/** A stored time belongs to the day it was in Malaysia. In the early morning that is a day later than in UTC. */
+const dayOf = (iso: string) => (iso.length > 10 ? malaysianDate(new Date(iso)) : iso);
+
 /** 12 Jan 2027. The month is always a word, so day and month cannot be confused. */
 export function formatDate(iso: string, language: Language): string {
-  const [year, month, day] = iso.slice(0, 10).split("-").map(Number) as [number, number, number];
+  const [year, month, day] = dayOf(iso).split("-").map(Number) as [number, number, number];
   return `${day} ${MONTHS[language][month - 1]} ${year}`;
 }
 
 export function formatDateLong(iso: string, language: Language): string {
-  const weekday = new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay();
+  const weekday = new Date(`${dayOf(iso)}T00:00:00Z`).getUTCDay();
   return `${WEEKDAYS[language][weekday]}, ${formatDate(iso, language)}`;
 }
 

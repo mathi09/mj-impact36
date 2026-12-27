@@ -12,6 +12,7 @@ import { displayPhone } from "@/domain/person";
 import { reassignFollowUp, updateFollowUp } from "@/server/actions/delivery";
 import { getI18n } from "@/server/i18n";
 import { asId } from "@/server/programme";
+import { noteReading } from "@/server/reading";
 import { requireStaff } from "@/server/session";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getI18n()).t("followUps.title") });
@@ -20,6 +21,7 @@ export default async function FollowUpPage({ params }: PageProps<"/follow-ups/[i
   const session = await requireStaff();
   const [f, { t, date, dateTime }] = await Promise.all([loadFollowUp(session.db, session.orgId, asId((await params).id)), getI18n()]);
   if (!f) notFound();
+  await noteReading(session, f.enrolment.participant_id);
   const today = malaysianDate();
   const person = f.enrolment.participants;
   const name = person.participant_identities[0]?.full_name ?? person.code;

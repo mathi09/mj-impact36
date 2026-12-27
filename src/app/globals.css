@@ -222,6 +222,7 @@
     }
     .data-table.stack td::before {
       content: attr(data-label);
+      white-space: normal;
       color: var(--color-muted);
       font-size: 0.875rem;
     }

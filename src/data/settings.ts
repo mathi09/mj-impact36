@@ -1,11 +1,11 @@
 import type { ConsentPurpose, Language, Role } from "@/domain/options";
-import { fetchAll, must, type Db } from "./client";
+import { fetchAll, maybe, must, type Db } from "./client";
 
 export async function loadOrganisation(db: Db, orgId: string) {
   return must(
     await db
       .from("organisations")
-      .select("id, name, default_language, participant_code_prefix, location_options, min_group_size, retention_months, two_step_for")
+      .select("id, name, default_language, participant_code_prefix, location_options, min_group_size, retention_months, two_step_for, second_approver, record_reading")
       .eq("id", orgId)
       .single(),
   );
@@ -106,10 +106,19 @@ export async function loadNotices(db: Db, orgId: string): Promise<Notice[]> {
   );
 }
 
+const HOLD =
+  "participant_id, keep_until, reason, decided_at, participants!inner(code), decider:memberships!retention_holds_organisation_id_decided_by_fkey(profiles(full_name))" as const;
+
+/** A decision to keep somebody's details past the usual period. Only administrators can read it. */
+export async function loadHold(db: Db, orgId: string, participantId: string) {
+  return maybe(await db.from("retention_holds").select(HOLD).eq("organisation_id", orgId).eq("participant_id", participantId).maybeSingle());
+}
+
 export async function loadRetention(db: Db, orgId: string) {
-  const [due, later, imports] = await Promise.all([
+  const [due, later, holds, imports] = await Promise.all([
     fetchAll((from, to) => db.rpc("retention_due", { p_org: orgId }).range(from, to)),
     db.rpc("retention_calendar", { p_org: orgId }).then(must),
+    fetchAll((from, to) => db.from("retention_holds").select(HOLD).eq("organisation_id", orgId).order("keep_until").order("participant_id").range(from, to)),
     db
       .from("import_batches")
       .select("id, file_name, created_at, author:profiles(full_name), cohort:cohorts!inner(code, name, programme:programmes!inner(name))")
@@ -119,7 +128,7 @@ export async function loadRetention(db: Db, orgId: string) {
       .limit(200)
       .then(must),
   ]);
-  return { due, later, imports };
+  return { due, later, holds, imports };
 }
 
 /** Names for the people on one page of the review. */

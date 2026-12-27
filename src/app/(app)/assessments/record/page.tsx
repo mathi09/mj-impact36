@@ -14,6 +14,7 @@ import { cohortField, programmeField } from "@/server/filters";
 import { getI18n } from "@/server/i18n";
 import { answerGrid } from "@/server/measurement";
 import { asId, href, programmeData, readParams, readView, selectProgramme, type Params } from "@/server/programme";
+import { noteReading } from "@/server/reading";
 import { requireStaff } from "@/server/session";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getI18n()).t("assessments.recordTitle") });
@@ -105,7 +106,10 @@ async function OnePerson({ id, params }: { id: string; params: Params }) {
   const session = await requireStaff();
   const { t, pick } = await getI18n();
   const enrolment = (await loadEnrolment(session.db, session.orgId, id)) ?? notFound();
-  const { responses, versions } = await loadResponses(session.db, session.orgId, id, enrolment.programme.instrument_id);
+  const [{ responses, versions }] = await Promise.all([
+    loadResponses(session.db, session.orgId, id, enrolment.programme.instrument_id),
+    noteReading(session, enrolment.participantId),
+  ]);
   const waves = enrolment.waves.filter((w) => w.is_active);
   const wave = waves.find((w) => w.code === params.wave) ?? waves.find((w) => !responses.some((r) => r.wave_id === w.id && r.status === "finalised")) ?? waves.at(-1);
   const baseline = enrolment.waves.find((w) => w.kind === "baseline");

@@ -173,7 +173,7 @@ export async function loadProgramme(db: Db, orgId: string, programmeId: string, 
     fetchAll((from, to) =>
       db
         .from("outcome_records")
-        .select("enrolment_id, wave_id, indicator_id, state, value, codes, unit, reference_month, source")
+        .select("enrolment_id, wave_id, indicator_id, state, value, codes, unit, reference_month, source, asked_on")
         .match(inProgramme)
         .eq("is_current", true)
         .order("id")
@@ -243,6 +243,7 @@ export async function loadProgramme(db: Db, orgId: string, programmeId: string, 
       unit: o.unit,
       referenceMonth: o.reference_month,
       source: o.source,
+      askedOn: o.asked_on,
     })),
     followUps: followUps.map((f) => ({ id: f.id, enrolmentId: f.enrolment_id, status: f.status, dueOn: f.due_on })),
   };

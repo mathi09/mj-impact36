@@ -15,6 +15,7 @@ import { cohortField, programmeField } from "@/server/filters";
 import { getI18n } from "@/server/i18n";
 import { recentMonths } from "@/server/measurement";
 import { asId, href, programmeData, readParams, readView, selectProgramme, type Params } from "@/server/programme";
+import { noteReading } from "@/server/reading";
 import { requireStaff } from "@/server/session";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getI18n()).t("outcomes.recordTitle") });
@@ -92,9 +93,13 @@ async function StillToDo({ params }: { params: Params }) {
 async function OnePerson({ id, params }: { id: string; params: Params }) {
   const session = await requireStaff();
   const i18n = await getI18n();
-  const { t, dateTime, month, pick } = i18n;
+  const { t, date, dateTime, month, pick } = i18n;
   const enrolment = (await loadEnrolment(session.db, session.orgId, id)) ?? notFound();
-  const [indicators, records] = await Promise.all([loadIndicators(session.db, session.orgId), loadOutcomeRecords(session.db, session.orgId, id)]);
+  const [indicators, records] = await Promise.all([
+    loadIndicators(session.db, session.orgId),
+    loadOutcomeRecords(session.db, session.orgId, id),
+    noteReading(session, enrolment.participantId),
+  ]);
   const active = indicators.filter((i) => i.is_active);
   const names = new Map(indicators.map((i) => [i.id, i]));
   const waves = enrolment.waves.filter((w) => w.is_active);
@@ -133,6 +138,7 @@ async function OnePerson({ id, params }: { id: string; params: Params }) {
             records={saved}
             months={months}
             month={months.includes(before) ? before : monthStart(today)}
+            today={today}
             list={list}
             cancelHref={back.href}
           />
@@ -151,6 +157,7 @@ async function OnePerson({ id, params }: { id: string; params: Params }) {
                 return (
                   <li key={r.id}>
                     {t("outcomes.historyLine", { measure: pick(indicator, "label"), value, name: r.recorder.full_name, date: dateTime(r.recorded_at) })}
+                    {r.asked_on && ` ${t("outcomes.historyAsked", { date: date(r.asked_on) })}`}
                   </li>
                 );
               })}

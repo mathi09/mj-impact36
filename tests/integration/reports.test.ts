@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { maybe, must } from "@/data/client";
+import { maybe, must, type DataError } from "@/data/client";
 import { loadResearchPermission, logExport } from "@/data/exports";
 import { loadProgramme } from "@/data/facts";
 import { listShared, liveReport, loadReport, loadShared, storeApproval } from "@/data/reports";
@@ -71,6 +71,29 @@ describe("draft, review, approval and sharing", () => {
     expect(await answer(admin.db.rpc("share_report", { p_report: id, p_viewer: ws.coachA.id }))).toBe("viewer_not_found");
     maybe(await admin.db.rpc("share_report", { p_report: id, p_viewer: funder.id }));
     expect(await funderSees(id)).toEqual(SHOWN);
+  });
+
+  it("need a second person where the organisation asks for one", async () => {
+    const { admin, manager } = ws;
+    const rule = async (on: boolean) => must(await admin.db.from("organisations").update({ second_approver: on }).eq("id", ws.orgId).select("id"));
+    const decide = async (id: string) => storeApproval(privileged(), id, admin.id, await live(id)).then(() => "allowed", (e: DataError) => e.key);
+    const id = await draftReport(ws, { title: "Orang kedua" });
+    await rule(true);
+    try {
+      maybe(await admin.db.rpc("submit_report", { p_report: id }));
+      expect(await decide(id)).toBe("report_needs_second_person");
+      expect((await loadReport(admin.db, ws.orgId, id))!.status).toBe("in_review");
+      // Sent back and submitted by somebody else, the same administrator can approve it.
+      maybe(await admin.db.rpc("return_report", { p_report: id, p_note: "Hantar semula" }));
+      maybe(await manager.db.rpc("submit_report", { p_report: id }));
+      expect(await decide(id)).toBe("allowed");
+    } finally {
+      await rule(false);
+    }
+    // Without the rule, one person can do both. The screen points it out.
+    const own = await draftReport(ws, { title: "Orang yang sama" });
+    maybe(await admin.db.rpc("submit_report", { p_report: own }));
+    expect(await decide(own)).toBe("allowed");
   });
 
   it("stop when an administrator ends sharing or withdraws the report", async () => {

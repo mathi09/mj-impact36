@@ -272,6 +272,12 @@ test("a coach records business outcomes, a loss included, and leaves the rest bl
   await measure("Monthly sales").getByLabel("Amount in ringgit").fill("1,200.50");
   await measure("Monthly net profit").getByLabel("Amount in ringgit").fill("-150");
   await measure("Confidence in selling online").getByLabel("Declined to answer").check();
+  const asked = coach.getByLabel("Date asked");
+  await expect(asked, "one date for the whole form, today unless changed").toHaveValue(day(0));
+  await asked.fill(day(1));
+  await button(coach, "Save").click();
+  await expect(coach.getByText("The date cannot be in the future.")).toBeVisible();
+  await asked.fill(day(-3));
   await button(coach, "Save").click();
   await saved(coach, "Outcomes saved.");
 
@@ -281,6 +287,7 @@ test("a coach records business outcomes, a loss included, and leaves the rest bl
   await expect(measure("Monthly net profit").getByLabel("Amount in ringgit")).toHaveValue("-150");
   await expect(measure("Confidence in selling online").getByLabel("Declined to answer")).toBeChecked();
   await expect(measure("Digital practices adopted").getByRole("textbox").first(), "a blank answer is not stored as zero").toHaveValue("");
+  await expect(measure("Monthly sales").getByLabel("Date asked"), "a saved value keeps its own date").toHaveValue(day(-3));
   await measure("Monthly sales").getByLabel("Amount in ringgit").fill("1300");
   await button(coach, "Save").click();
   await expect(coach.getByText("Give a reason for the correction.")).toBeVisible();

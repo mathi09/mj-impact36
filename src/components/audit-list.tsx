@@ -41,6 +41,7 @@ const HIDDEN = new Set([
   "submitted_by",
   "approved_by",
   "resolved_by",
+  "decided_by",
   "revoked_by",
   "report_submitted_by",
   "accepted_by",

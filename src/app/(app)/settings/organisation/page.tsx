@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ActionForm, SelectField, SubmitButton, TextAreaField, TextField } from "@/components/form";
+import { ActionForm, CheckField, SelectField, SubmitButton, TextAreaField, TextField } from "@/components/form";
 import { PageHeader, Section } from "@/components/ui";
 import { loadOrganisation } from "@/data/settings";
 import { LANGUAGES, TWO_STEP_SCOPES } from "@/domain/options";
@@ -42,6 +42,8 @@ export default async function OrganisationPage() {
             defaultValue={organisation.two_step_for}
             options={TWO_STEP_SCOPES.map((s) => ({ value: s, label: t(`options.twoStep.${s}`) }))}
           />
+          <CheckField name="second_approver" label={t("settings.secondApprover")} hint={t("settings.secondApproverHint")} defaultChecked={organisation.second_approver} />
+          <CheckField name="record_reading" label={t("settings.recordReading")} hint={t("settings.recordReadingHint")} defaultChecked={organisation.record_reading} />
           <SubmitButton>{t("common.save")}</SubmitButton>
         </ActionForm>
       </Section>

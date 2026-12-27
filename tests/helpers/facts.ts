@@ -65,6 +65,7 @@ export function outcome(enrolmentId: string, waveId: string, value: number | nul
     unit: "MYR",
     referenceMonth: waveId === PRE ? "2026-12-01" : "2027-03-01",
     source: value === null ? null : "self_reported",
+    askedOn: waveId === PRE ? "2027-01-04" : "2027-04-02",
     ...overrides,
   };
 }

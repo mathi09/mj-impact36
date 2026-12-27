@@ -68,12 +68,15 @@ describe("export of outcomes", () => {
     const profit = Object.fromEntries(rows.map((r) => [r.participant_id, [r.monthly_net_profit_baseline, r.monthly_net_profit_baseline_status]]));
     expect(profit).toEqual({ "UJI-0": ["-250.5", "recorded"], "UJI-1": ["0", "recorded"], "UJI-2": ["", "declined"], "UJI-3": ["", "missing"] });
     expect(rows[0]!.monthly_net_profit_baseline_month).toBe("2026-12");
+    // The day somebody was asked stands beside a value, and never beside a refusal.
+    expect(rows.map((r) => r.monthly_net_profit_baseline_date)).toEqual(["2027-01-04", "2027-01-04", "", ""]);
     expect(rows[0]!.business_challenges_baseline).toBe("capital|time");
     expect(text, "a loss stays a number").not.toContain("'-250.5");
 
     const long = file(source, "long").rows.filter((r) => r.variable === "monthly_net_profit" && r.wave === "baseline");
     expect(long.map((r) => [r.participant_id, r.value, r.status])).toEqual([["UJI-0", "-250.5", "recorded"], ["UJI-1", "0", "recorded"], ["UJI-2", "", "declined"], ["UJI-3", "", "missing"]]);
     expect(long.every((r) => r.unit === "MYR")).toBe(true);
+    expect(long.map((r) => r.recorded_on)).toEqual(["2027-01-04", "2027-01-04", "", ""]);
   });
 
   it("leaves out people without the permission that the purpose needs, and says how many", () => {
@@ -135,16 +138,18 @@ describe("export of outcomes", () => {
       enrolments: [person("a")],
       indicators: [PROFIT, CHALLENGES],
       scores: [score("a", PRE, 4)],
-      outcomes: [outcome("a", PRE, -5), outcome("a", PRE, null, { indicatorId: CHALLENGES.id, state: "recorded", codes: ["capital"], referenceMonth: null, source: "self_reported" })],
+      outcomes: [outcome("a", PRE, -5, { askedOn: null }), outcome("a", PRE, null, { indicatorId: CHALLENGES.id, state: "recorded", codes: ["capital"], referenceMonth: null, source: "self_reported" })],
     });
     const recorded = file(source, "long").rows.filter((r) => r.status === "recorded");
     expect(recorded.map((r) => r.variable)).toEqual(["score_knowledge", "monthly_net_profit", "business_challenges"]);
     const emptyFor = new Set(recorded.flatMap((r) => Object.keys(r).filter((column) => r[column] === "")));
     const missing = new Map(exportDictionary(createI18n("en"), programmeData(source), source, "long").map((row) => [row[0], row[6]]));
-    for (const column of ["value", "codes", "recorded_on", "reference_month", "source", "version"]) {
+    for (const column of ["value", "codes", "reference_month", "source", "version"]) {
       expect(emptyFor, column).toContain(column);
       expect(missing.get(column), column).toContain("Also empty for variables that do not use this column");
     }
+    expect(emptyFor).toContain("recorded_on");
+    expect(missing.get("recorded_on")).toContain("Also empty for business values saved before this date was kept");
     expect(missing.get("status")).toBe("Never empty.");
   });
 });

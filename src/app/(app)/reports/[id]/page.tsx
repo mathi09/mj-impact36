@@ -44,6 +44,8 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/r
           organisation.minGroupSize,
         )
       : [];
+  const own = report.submitted_by === session.userId;
+  const needsSecond = own && session.active.secondApprover;
   const openDraft = versions.find((v) => v.status === "draft" || v.status === "in_review");
   const viewers = staff.filter((s) => s.role === "viewer" && s.active);
   const free = viewers.filter((v) => !shares.some((s) => s.viewerId === v.userId));
@@ -102,25 +104,27 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/r
           )}
           {status === "in_review" && (
             <Step title={t("reports.step")}>
-              <p>{t(isAdmin ? "reports.checkBody" : "reports.waiting")}</p>
+              <p>{t(isAdmin && !needsSecond ? "reports.checkBody" : "reports.waiting")}</p>
               {close.map((other) => (
                 <Notice key={other.id} tone="warn">
                   {t("reports.closeTo", { title: other.title, version: other.version, n: other.n })}
                 </Notice>
               ))}
-              {isAdmin && report.submitted_by === session.userId && <p className="text-sm text-muted">{t("reports.ownDraft")}</p>}
+              {isAdmin && own && (needsSecond ? <Notice>{t("reports.needsSecond")}</Notice> : <p className="text-sm text-muted">{t("reports.ownDraft")}</p>)}
               {isAdmin && (
                 <div className="flex flex-wrap gap-3">
-                  <DialogButton
-                    small={false}
-                    tone="primary"
-                    action={approveReport}
-                    fields={{ id, hash: live.hash }}
-                    trigger={t("reports.approve")}
-                    title={t("reports.approveTitle")}
-                    body={t("reports.approveBody")}
-                    confirm={t("reports.approve")}
-                  />
+                  {!needsSecond && (
+                    <DialogButton
+                      small={false}
+                      tone="primary"
+                      action={approveReport}
+                      fields={{ id, hash: live.hash }}
+                      trigger={t("reports.approve")}
+                      title={t("reports.approveTitle")}
+                      body={t("reports.approveBody")}
+                      confirm={t("reports.approve")}
+                    />
+                  )}
                   <DialogButton small={false} action={returnReport} fields={{ id }} trigger={t("reports.return")} title={t("reports.returnTitle")} confirm={t("reports.return")}>
                     <TextAreaField name="note" label={t("reports.returnNote")} maxLength={1000} rows={3} />
                   </DialogButton>

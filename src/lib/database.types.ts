@@ -625,14 +625,14 @@ isOneToOne: false
                   ]
                 },"organisations": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"default_language": Database["public"]['Enums']["language_code"],"id": string,"is_synthetic": boolean,"location_options": (string)[],"min_group_size": number,"name": string,"participant_code_prefix": string,"retention_months": number,"slug": string,"two_step_for": Database["public"]['Enums']["two_step_scope"],"updated_at": string
+                    "archived_at": string | null,"created_at": string,"default_language": Database["public"]['Enums']["language_code"],"id": string,"is_synthetic": boolean,"location_options": (string)[],"min_group_size": number,"name": string,"participant_code_prefix": string,"record_reading": boolean,"retention_months": number,"second_approver": boolean,"slug": string,"two_step_for": Database["public"]['Enums']["two_step_scope"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"default_language"?: Database["public"]['Enums']["language_code"],"id"?: string,"is_synthetic"?: boolean,"location_options"?: (string)[],"min_group_size"?: number,"name": string,"participant_code_prefix"?: string,"retention_months"?: number,"slug": string,"two_step_for"?: Database["public"]['Enums']["two_step_scope"],"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"default_language"?: Database["public"]['Enums']["language_code"],"id"?: string,"is_synthetic"?: boolean,"location_options"?: (string)[],"min_group_size"?: number,"name": string,"participant_code_prefix"?: string,"record_reading"?: boolean,"retention_months"?: number,"second_approver"?: boolean,"slug": string,"two_step_for"?: Database["public"]['Enums']["two_step_scope"],"updated_at"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"default_language"?: Database["public"]['Enums']["language_code"],"id"?: string,"is_synthetic"?: boolean,"location_options"?: (string)[],"min_group_size"?: number,"name"?: string,"participant_code_prefix"?: string,"retention_months"?: number,"slug"?: string,"two_step_for"?: Database["public"]['Enums']["two_step_scope"],"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"default_language"?: Database["public"]['Enums']["language_code"],"id"?: string,"is_synthetic"?: boolean,"location_options"?: (string)[],"min_group_size"?: number,"name"?: string,"participant_code_prefix"?: string,"record_reading"?: boolean,"retention_months"?: number,"second_approver"?: boolean,"slug"?: string,"two_step_for"?: Database["public"]['Enums']["two_step_scope"],"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -659,14 +659,14 @@ isOneToOne: false
                   ]
                 },"outcome_records": {
                   Row: {
-                    "codes": (string)[] | null,"correction_reason": string | null,"enrolment_id": string,"evidence_note": string | null,"id": string,"indicator_id": string,"is_current": boolean,"organisation_id": string,"programme_id": string,"recorded_at": string,"recorded_by": string,"reference_month": string | null,"revision": number,"source": Database["public"]['Enums']["value_source"] | null,"state": Database["public"]['Enums']["value_state"],"supersedes_id": string | null,"unit": string,"value": number | null,"wave_id": string
+                    "asked_on": string | null,"codes": (string)[] | null,"correction_reason": string | null,"enrolment_id": string,"evidence_note": string | null,"id": string,"indicator_id": string,"is_current": boolean,"organisation_id": string,"programme_id": string,"recorded_at": string,"recorded_by": string,"reference_month": string | null,"revision": number,"source": Database["public"]['Enums']["value_source"] | null,"state": Database["public"]['Enums']["value_state"],"supersedes_id": string | null,"unit": string,"value": number | null,"wave_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "codes"?: (string)[] | null,"correction_reason"?: string | null,"enrolment_id": string,"evidence_note"?: string | null,"id"?: string,"indicator_id": string,"is_current"?: boolean,"organisation_id": string,"programme_id": string,"recorded_at"?: string,"recorded_by": string,"reference_month"?: string | null,"revision"?: number,"source"?: Database["public"]['Enums']["value_source"] | null,"state"?: Database["public"]['Enums']["value_state"],"supersedes_id"?: string | null,"unit": string,"value"?: number | null,"wave_id": string
+                    "asked_on"?: string | null,"codes"?: (string)[] | null,"correction_reason"?: string | null,"enrolment_id": string,"evidence_note"?: string | null,"id"?: string,"indicator_id": string,"is_current"?: boolean,"organisation_id": string,"programme_id": string,"recorded_at"?: string,"recorded_by": string,"reference_month"?: string | null,"revision"?: number,"source"?: Database["public"]['Enums']["value_source"] | null,"state"?: Database["public"]['Enums']["value_state"],"supersedes_id"?: string | null,"unit": string,"value"?: number | null,"wave_id": string
                   }
                   Update: {
-                    "codes"?: (string)[] | null,"correction_reason"?: string | null,"enrolment_id"?: string,"evidence_note"?: string | null,"id"?: string,"indicator_id"?: string,"is_current"?: boolean,"organisation_id"?: string,"programme_id"?: string,"recorded_at"?: string,"recorded_by"?: string,"reference_month"?: string | null,"revision"?: number,"source"?: Database["public"]['Enums']["value_source"] | null,"state"?: Database["public"]['Enums']["value_state"],"supersedes_id"?: string | null,"unit"?: string,"value"?: number | null,"wave_id"?: string
+                    "asked_on"?: string | null,"codes"?: (string)[] | null,"correction_reason"?: string | null,"enrolment_id"?: string,"evidence_note"?: string | null,"id"?: string,"indicator_id"?: string,"is_current"?: boolean,"organisation_id"?: string,"programme_id"?: string,"recorded_at"?: string,"recorded_by"?: string,"reference_month"?: string | null,"revision"?: number,"source"?: Database["public"]['Enums']["value_source"] | null,"state"?: Database["public"]['Enums']["value_state"],"supersedes_id"?: string | null,"unit"?: string,"value"?: number | null,"wave_id"?: string
                   }
                   Relationships: [
                     {
@@ -905,6 +905,32 @@ isOneToOne: false
       referencedColumns: ["organisation_id","user_id"]
     }
                   ]
+                },"reading_log": {
+                  Row: {
+                    "organisation_id": string,"participant_id": string,"read_on": string,"reader_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "organisation_id": string,"participant_id": string,"read_on": string,"reader_id": string
+                  }
+                  Update: {
+                    "organisation_id"?: string,"participant_id"?: string,"read_on"?: string,"reader_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reading_log_organisation_id_participant_id_fkey"
+      columns: ["organisation_id","participant_id"]
+isOneToOne: false
+      referencedRelation: "participants"
+      referencedColumns: ["organisation_id","id"]
+    },{
+      foreignKeyName: "reading_log_organisation_id_reader_id_fkey"
+      columns: ["organisation_id","reader_id"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["organisation_id","user_id"]
+    }
+                  ]
                 },"report_members": {
                   Row: {
                     "enrolment_id": string,"is_matched": boolean,"organisation_id": string,"report_id": string
@@ -1083,6 +1109,32 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
+                },"retention_holds": {
+                  Row: {
+                    "decided_at": string,"decided_by": string,"keep_until": string,"organisation_id": string,"participant_id": string,"reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "decided_at"?: string,"decided_by": string,"keep_until": string,"organisation_id": string,"participant_id": string,"reason": string
+                  }
+                  Update: {
+                    "decided_at"?: string,"decided_by"?: string,"keep_until"?: string,"organisation_id"?: string,"participant_id"?: string,"reason"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "retention_holds_organisation_id_decided_by_fkey"
+      columns: ["organisation_id","decided_by"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["organisation_id","user_id"]
+    },{
+      foreignKeyName: "retention_holds_organisation_id_participant_id_fkey"
+      columns: ["organisation_id","participant_id"]
+isOneToOne: false
+      referencedRelation: "participants"
+      referencedColumns: ["organisation_id","id"]
+    }
+                  ]
                 },"sessions": {
                   Row: {
                     "cohort_id": string,"created_at": string,"created_by": string,"ends_at": string | null,"facilitator_id": string | null,"facilitator_name": string | null,"format": Database["public"]['Enums']["session_format"],"id": string,"kind": Database["public"]['Enums']["session_kind"],"mode": Database["public"]['Enums']["delivery_mode"],"objectives": string | null,"online_link": string | null,"organisation_id": string,"programme_id": string,"report_submitted_at": string | null,"report_submitted_by": string | null,"session_date": string,"shared_summary": string | null,"starts_at": string | null,"status": Database["public"]['Enums']["session_status"],"title": string,"updated_at": string,"venue": string | null
@@ -1195,6 +1247,9 @@ isOneToOne: false
 "discard_import":
 { Args: { "p_batch": string }; Returns: undefined
                            },
+"end_retention_hold":
+{ Args: { "p_participant": string }; Returns: undefined
+                           },
 "enrol_participant":
 { Args: { "p_age_band"?: string,"p_business_sector"?: string,"p_business_stage"?: string,"p_cohort": string,"p_consent_date"?: string,"p_consent_method"?: string,"p_consents"?: Json,"p_district"?: string,"p_enrolled_on"?: string,"p_full_name"?: string,"p_participant"?: string,"p_phone"?: string,"p_preferred_language"?: Database["public"]['Enums']["language_code"],"p_registration_ref"?: string }; Returns: {
               "enrolment_id": string,"participant_id": string
@@ -1218,6 +1273,9 @@ isOneToOne: false
                            },
 "log_new_password":
 { Args: { "p_by_person": boolean,"p_user": string }; Returns: undefined
+                           },
+"log_reading":
+{ Args: { "p_participant": string }; Returns: undefined
                            },
 "mark_attendance":
 { Args: { "p_marks": Json,"p_reason"?: string,"p_session": string }; Returns: Json
@@ -1301,6 +1359,9 @@ isOneToOne: false
                            },
 "set_platform_two_step":
 { Args: { "p_must": boolean }; Returns: undefined
+                           },
+"set_retention_hold":
+{ Args: { "p_participant": string,"p_reason": string,"p_until": string }; Returns: undefined
                            },
 "settle_attempt":
 { Args: { "p_attempt": number,"p_right": boolean }; Returns: undefined

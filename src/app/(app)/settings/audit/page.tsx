@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AuditList } from "@/components/audit-list";
 import { FilterBar } from "@/components/filter-bar";
 import { Pager } from "@/components/pager";
-import { PageHeader, Section } from "@/components/ui";
+import { PageHeader, Section, TabLinks } from "@/components/ui";
 import { AUDIT_GROUPS, AUDIT_PAGE, isAuditGroup, loadAudit, loadReferences, type AuditGroup } from "@/data/audit";
 import { loadStaff } from "@/data/staff";
 import { isIsoDate } from "@/domain/dates";
@@ -29,6 +29,13 @@ export default async function AuditPage({ searchParams }: PageProps<"/settings/a
   return (
     <>
       <PageHeader title={t("settings.section.audit")} lead={t("audit.lead")} back={{ href: "/settings", label: t("settings.title") }} />
+      <TabLinks
+        label={t("settings.section.audit")}
+        tabs={[
+          { href: "/settings/audit", label: t("audit.changes"), active: true },
+          { href: "/settings/audit/reading", label: t("audit.reading"), active: false },
+        ]}
+      />
       <FilterBar
         label={t("filters.label")}
         fields={[

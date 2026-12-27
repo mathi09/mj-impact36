@@ -46,7 +46,7 @@ beforeAll(async () => {
     await manager.rpc("save_outcomes", {
       p_enrolment: a.enrolmentId,
       p_wave: ws.waves.baseline!,
-      p_values: [{ indicator_id: indicators.find((i) => i.code === "digital_practices")!.id, state: "recorded", value: 3, source: "self_reported" }],
+      p_values: [{ indicator_id: indicators.find((i) => i.code === "digital_practices")!.id, state: "recorded", value: 3, source: "self_reported", asked_on: addDays(today, -40) }],
     }),
   );
   maybe(await manager.rpc("transfer_enrolment", { p_enrolment: b.enrolmentId, p_to_cohort: ws.cohortA, p_reason: "Ujian pindah" }));
@@ -113,6 +113,10 @@ beforeAll(async () => {
       p_items: [{ item_id: item, state: "recorded", value: 1 }],
     }),
   );
+  // Who opened a participant, and a decision to keep somebody's details.
+  must(await ws.admin.db.from("organisations").update({ record_reading: true }).eq("id", ws.orgId).select("id"));
+  maybe(await ws.coachA.db.rpc("log_reading", { p_participant: a.participantId }));
+  maybe(await ws.admin.db.rpc("set_retention_hold", { p_participant: b.participantId, p_until: addDays(today, 30), p_reason: "Tuntutan ujian" }));
   const [share, row] = await Promise.all([
     ws.admin.db.from("report_shares").select("id").eq("report_id", approved).single().then(must),
     manager.from("import_rows").select("id").eq("batch_id", batch).eq("row_number", 2).single().then(must),
@@ -185,6 +189,9 @@ const calls = (db: Db): Record<string, PromiseLike<{ error: { message: string; c
   retention_due: db.rpc("retention_due", { p_org: ws.orgId }),
   retention_calendar: db.rpc("retention_calendar", { p_org: ws.orgId }),
   anonymise_participant: db.rpc("anonymise_participant", { p_participant: a.participantId, p_reason: "x" }),
+  set_retention_hold: db.rpc("set_retention_hold", { p_participant: a.participantId, p_until: addDays(today, 400), p_reason: "Cubaan" }),
+  end_retention_hold: db.rpc("end_retention_hold", { p_participant: b.participantId }),
+  log_reading: db.rpc("log_reading", { p_participant: a.participantId }),
   archive_organisation: db.rpc("archive_organisation", { p_org: ws.orgId, p_archived: true }),
   member_two_step: db.rpc("member_two_step", { p_org: ws.orgId }),
   set_platform_two_step: db.rpc("set_platform_two_step", { p_must: true }),
@@ -279,7 +286,7 @@ describe("a coach", () => {
 
   it("never reaches reports, exports, imports or the change history", async () => {
     const seen = await visible(ws.coachA.db, await tables());
-    for (const name of ["reports", "report_snapshots", "report_publications", "report_shares", "report_members", "export_log", "export_members", "import_batches", "import_rows", "audit_events", "invitations"]) {
+    for (const name of ["reports", "report_snapshots", "report_publications", "report_shares", "report_members", "export_log", "export_members", "import_batches", "import_rows", "audit_events", "reading_log", "retention_holds", "invitations"]) {
       expect(seen, name).not.toHaveProperty(name);
     }
     const refused = calls(ws.coachA.db);

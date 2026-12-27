@@ -3,7 +3,9 @@
 import { z } from "zod";
 import { maybe, must, type Db } from "@/data/client";
 import { loadIndicators } from "@/data/measurement";
-import { checked, isoDate, oneOf, optionalText, parseNumber, text, uuid } from "@/domain/validation";
+import { isBlank, readValue, type OutcomeEntry } from "@/domain/answers";
+import { malaysianDate } from "@/domain/dates";
+import { checked, isoDate, oneOf, optionalIsoDate, optionalText, parseNumber, text, uuid } from "@/domain/validation";
 import { MANAGERS, memberAction, STAFF, UserError } from "../action";
 import { href } from "../programme";
 
@@ -104,52 +106,36 @@ const outcome = z.object({
   month,
   source: z.enum(["self_reported", "documented"], "errors.choose").optional(),
   note: optionalText(500),
+  /** Only for a value that is already saved. New values share the date of the whole form. */
+  asked_on: optionalIsoDate,
 });
 
 export const saveOutcomes = memberAction(
   "outcomes.save",
   STAFF,
-  z.object({ enrolment_id: uuid, wave_id: uuid, wave: waveCode, values: z.record(uuid, outcome).default({}), reason: optionalText(500), list }),
+  z.object({ enrolment_id: uuid, wave_id: uuid, wave: waveCode, values: z.record(uuid, outcome).default({}), asked_on: optionalIsoDate, reason: optionalText(500), list }),
   async (input, { db, orgId }) => {
     const [indicators, enrolment, existing] = await Promise.all([
       loadIndicators(db, orgId),
       programmeOf(db, orgId, input.enrolment_id),
-      db.from("outcome_records").select("indicator_id").eq("organisation_id", orgId).eq("enrolment_id", input.enrolment_id).eq("wave_id", input.wave_id).eq("is_current", true).then(must),
+      db.from("outcome_records").select("indicator_id, asked_on").eq("organisation_id", orgId).eq("enrolment_id", input.enrolment_id).eq("wave_id", input.wave_id).eq("is_current", true).then(must),
     ]);
-    const saved = new Set(existing.map((r) => r.indicator_id));
-    const values = [];
+    const saved = new Map(existing.map((r) => [r.indicator_id, r]));
+    const today = malaysianDate();
+    const values: OutcomeEntry[] = [];
     for (const indicator of indicators) {
       const entry = input.values[indicator.id];
       if (!entry) continue;
-      const field = (name: string) => `values.${indicator.id}.${name}`;
-      const base = { indicator_id: indicator.id, state: entry.state, value: null as number | null, codes: null as string[] | null, reference_month: null as string | null, source: null as string | null, evidence_note: entry.note };
-      if (entry.state !== "recorded") {
-        values.push(base);
-        continue;
-      }
-      const empty = indicator.value_type === "codes" ? entry.codes.length === 0 : entry.value.trim() === "";
+      const before = saved.get(indicator.id);
+      const written = { ...entry, askedOn: before ? entry.asked_on : input.asked_on };
       // Left blank and never saved: simply not asked yet.
-      if (empty && !saved.has(indicator.id)) continue;
-      if (empty) throw new UserError("errors.required", field(indicator.value_type === "codes" ? "codes" : "value"));
-      if (indicator.value_type === "codes") {
-        if (entry.codes.includes("none") && entry.codes.length > 1) throw new UserError("outcomes.noneWithOthers", field("codes"));
-        base.codes = entry.codes;
-      } else {
-        base.value = parseNumber(entry.value);
-        if (base.value === null) throw new UserError("errors.numberExpected", field("value"));
-        if ((indicator.value_min !== null && base.value < indicator.value_min) || (indicator.value_max !== null && base.value > indicator.value_max)) {
-          throw new UserError("errors.outOfRange", field("value"));
-        }
-        if (indicator.value_type === "count" && !Number.isInteger(base.value)) throw new UserError("errors.db.outcome_must_be_whole", field("value"));
-      }
-      if (indicator.needs_month && !entry.month) throw new UserError("errors.db.outcome_needs_month", field("month"));
-      if (!entry.source) throw new UserError("errors.choose", field("source"));
-      base.reference_month = indicator.needs_month ? entry.month : null;
-      base.source = entry.source;
-      values.push(base);
+      if (!before && isBlank(indicator, written)) continue;
+      const read = readValue(indicator, written, { today, undated: before?.asked_on === null });
+      if (!read.ok) throw new UserError(read.key, read.part === "asked_on" && !before ? "asked_on" : `values.${indicator.id}.${read.part}`);
+      values.push(read.entry);
     }
     if (values.length === 0) throw new UserError("outcomes.nothingEntered");
-    const count = must(await db.rpc("save_outcomes", { p_enrolment: input.enrolment_id, p_wave: input.wave_id, p_values: values, p_reason: input.reason ?? undefined }));
+    const count = must(await db.rpc("save_outcomes", { p_enrolment: input.enrolment_id, p_wave: input.wave_id, p_values: values.map((v) => ({ ...v })), p_reason: input.reason ?? undefined }));
     return { message: count === 0 ? "outcomes.noChange" : "outcomes.saved", redirectTo: nextPage("outcomes", input.list, enrolment, input.wave) };
   },
 );

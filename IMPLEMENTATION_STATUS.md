@@ -60,14 +60,14 @@ Also done by hand:
 | Delivery | Training and coaching sessions, attendance for a whole cohort, corrections with a reason, private notes, coaching report for each session, list of outstanding reports, "My follow-ups" |
 | Measurement | Versioned questionnaires in two languages, direct scores or totals of questions, five business measures, corrections that keep the earlier answer |
 | Results | Dashboard, lists behind every count, targets, breakdowns, coverage at each point, fixed group over time |
-| Reports | Draft, review, approval, sharing, withdrawal, internal and funder copy, A4 print, small groups left out |
+| Reports | Draft, review, approval, sharing, withdrawal, internal and funder copy, A4 print, small groups left out. An organisation can require a second person for the approval. |
 | Data files | For monitoring or research, two layouts, data dictionary, export history |
-| Settings | Organisation, members, notices, measures, change history, retention review |
+| Settings | Organisation, members, notices, measures, change history, retention review with decisions to keep somebody's details longer |
+| Record of readers (off unless an organisation asks for it) | Who opened the pages of a participant and on which day, for twelve months |
 | Platform | Organisations and their administrators, without access to participants |
 
 ## 4. Not built
 
-- A record of who read a participant's record.
 - Import of scores or business values. Only participants can be imported.
 - Upload of evidence files. A text reference can be entered.
 - Comparison of several programmes or years.
@@ -78,11 +78,12 @@ Also done by hand:
 
 - **One computer.** The application answers only on the computer it runs on. Coaches need a server installation before they can use it on their phones.
 - **Small groups.** The protection covers each table and pairs of reports. It does not cover every combination of district, age and sector, or knowledge from outside. Totals such as "18 of 20" stay visible, as the specification asks. See [docs/FORMULAS.md](docs/FORMULAS.md), section 9.
-- **Approval.** One person can submit and approve the same report. The screen warns but does not stop it.
+- **Approval.** Unless the organisation asks for a second person, one person can submit and approve the same report. The screen warns but does not stop it.
+- **Record of readers.** It covers the pages of one participant. It does not cover lists that show names, session pages or somebody with the database password.
 - **Free text.** Names written into a group summary, a reason or a report are not found or removed automatically.
 - **Wrong passwords and codes.** Eight wrong passwords for one email address within five minutes, or five wrong codes within fifteen minutes, close the sign-in for a while. Somebody who knows an address can use this to keep its owner out for some minutes.
 - **Two-step sign-in** has no recovery codes to print. Someone who loses the phone uses a second device or asks the person who runs the installation.
-- **Business values** have a reference month and the date they were typed in, but no separate date for when the question was asked.
+- **Business values** hold the day they were asked. Values saved with version 0.1.0 do not have it, and the application leaves it empty instead of guessing.
 - **Date boxes** use the format of the browser. The chosen date is also written out in words, such as 27 December 2026.
 - **Results are descriptive.** There are no significance tests or confidence intervals, and no statement about causes.
 - **A report has one language.** Sentences that a manager writes are not translated.

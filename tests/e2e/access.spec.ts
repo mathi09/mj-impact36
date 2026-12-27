@@ -114,6 +114,7 @@ const PLAIN: [string, Role[]][] = [
   ["/settings/members", ["admin"]],
   ["/settings/measures/new", ["admin"]],
   ["/settings/audit", ["admin"]],
+  ["/settings/audit/reading", ["admin"]],
   ["/settings/retention", ["admin"]],
 ];
 

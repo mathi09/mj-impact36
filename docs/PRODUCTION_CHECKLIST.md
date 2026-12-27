@@ -13,7 +13,6 @@ These parts are not built. Decide for each one whether you can start without it.
 | Missing | What it means | Needed |
 | --- | --- | --- |
 | Access from other devices | The application answers only on the computer it runs on. A coach's phone can reach it only after it is installed on a server (section 4). | Must, for field work |
-| Record of who looked at a participant | The change history covers changes, approvals and data files. It does not cover reading. | Only if your institution requires it |
 | Automatic backups | `npm run db:backup` copies the local database by hand. | Must |
 | Monitoring | The application answers at `/api/health` whether it works, but nothing sends you a message. | Recommended |
 | Participants under 18 | There is no consent by a parent or guardian. Age bands start at 18. | Do not enrol anyone under 18 |
@@ -77,7 +76,9 @@ For the local installation, `npm run db:backup` writes one file and `npm run db:
 
 - [ ] **Must. One account for each person.** Shared accounts make the change history worthless. *Organisation administrator.*
 - [ ] **Must. At least two organisation administrators**, so that one absence does not stop approvals or removals. *Institution.*
-- [ ] **Must. Decide who may approve a report.** The application warns when the same person submitted and approves it, but allows it. If you need a second person, write that rule down. *Institution.*
+- [ ] **Must. Decide who may approve a report.** If a second person has to approve, switch on "A second person approves each report" in Settings, Organisation. You then need at least two people who may submit and approve. *Institution.*
+- [ ] **Must. Decide whether to record who opens a participant** (Settings, Organisation). It helps to find out what was seen after an incident, and it also records the work of your staff. Tell them first. *Institution.*
+  - ⚠ VERIFY: whether your institution has rules on recording the activity of employees, and whether the staff have to be informed in writing.
 - [ ] **Must. Decide who has to use two-step sign-in** (Settings, Organisation). Start with the administrators, and with the platform administrators at the bottom of the page Organisations. *Institution. Done when People and access shows "On" for each of them.*
 - [ ] Ask everyone with two-step sign-in to add a second device, and decide who may switch it off for a lost phone. That person must check who is asking. *Institution.*
 - [ ] **Must. Suspend accounts on the day someone leaves** (Settings, People and access). *Organisation administrator.*
@@ -102,7 +103,7 @@ A platform administrator cannot open participant records in the application. Any
 - [ ] **Must. Write down whom to call**, with telephone numbers, for a lost phone, a wrong recipient, a stolen password or a failed server. *Institution.*
 - [ ] Practise these steps once:
   1. **Stop the access.** Suspend the member, stop sharing the report, or switch the application off.
-  2. **Find out what was affected.** Settings, Change history shows what was changed. Settings, Data exports shows which files were made and for how many people. Reading is not recorded.
+  2. **Find out what was affected.** Settings, Change history shows what was changed. Settings, Data exports shows which files were made and for how many people. If the record of readers is switched on, Settings, Change history, Participants opened shows whose pages an account opened and on which day. It does not cover lists with names.
   3. **Tell the responsible person** in your institution the same day.
   4. **Replace what was exposed:** passwords with `npm run user:password`, a lost phone with `npm run user:two-step`, and the secret key if it could have been seen. After a new key, an old link to a search result opens the full list.
   5. **Write down** what happened, when, and what you did.

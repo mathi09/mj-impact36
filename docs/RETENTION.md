@@ -19,7 +19,7 @@ Fill in this table with your institution and keep it with the programme file.
 
 ## 2. How the review works
 
-The review date of a person is the last day of their last cohort plus the period you chose. If someone joins another cohort later, the date moves with it. Changing the period changes every review date at once.
+The review date of a person is the last day of their last cohort plus the period you chose. If someone joins another cohort later, the date moves with it. Changing the period changes every review date at once. A decision to keep someone longer moves the date to the day after its last day.
 
 Nothing is ever removed automatically. A person has to decide, for each participant.
 
@@ -27,7 +27,7 @@ Nothing is ever removed automatically. A person has to decide, for each particip
 2. Read **Due for review**. Each row shows the name and code of the participant, the end of the last cohort and the review date.
 3. Decide for each person. Reasons to keep someone longer are, for example, a follow-up measurement that is still planned, an open question about a report, or a duty to keep records.
 4. To remove: choose **Remove personal details**, enter a reason without a name, and confirm. This cannot be undone. Afterwards the application shows only the participant code.
-5. To keep: write the reason and the next date in your own record. The application does not store this decision, and the person stays on the list.
+5. To keep: choose **Keep longer**, enter the last day and a reason without a name. The person leaves the list and comes back on the day after. Until then the details cannot be removed. **Kept longer** on the same page lists these decisions with the reason and who decided. You can change the day or end the decision at any time. The longest period is ten years.
 6. Deal with the copies outside the application (section 5).
 7. Write down the participant code and the date in your removal list (section 6).
 
@@ -47,7 +47,7 @@ Nothing is ever removed automatically. A person has to decide, for each particip
 | Left the programme | Stay | Stay | No change |
 | Remove personal details | Removed | Stay, under the participant code | No change |
 
-5. On the person's record, an organisation administrator chooses **Remove personal details** and enters a reason.
+5. On the person's record, an organisation administrator chooses **Remove personal details** and enters a reason. If a decision to keep the details still stands, the record shows it. End that decision first, if the reason for it no longer holds.
 6. Deal with the copies outside the application and tell the person when it is done.
 
 ⚠ VERIFY: Check with your data protection officer how quickly you must answer such a request and what you must confirm to the person.
@@ -62,6 +62,7 @@ Nothing is ever removed automatically. A person has to decide, for each particip
 | Challenge, agreed action, progress, result and evidence reference of every action. They read "(removed)" or are empty. | Number, status and dates of the actions |
 | Notes on permissions and evidence notes | Each permission answer with its date and notice version |
 | Reasons for corrections, transfers and leaving, also in the change history | That a change was made, when and by whom |
+| Decision to keep the details longer, with its reason | That such a decision was made, its dates and who made it |
 | Title, venue, objectives, link and summary of a coaching visit to this person alone | Date and type of that visit |
 | Fingerprint of the imported row | Business values and coded answers |
 
@@ -101,6 +102,7 @@ A backup holds everything that was in the database when it was made, including d
 | Messages to staff, if email is switched on | On your mail server and in the mailbox of the receiver, as long as those keep them. They name staff and the organisation, never participants. |
 | Names and accounts of staff | They stay, because records show who made them. Suspending a member ends the access at once. |
 | Change history | No end date. It records which details were changed, not the names or phone numbers. A reason is stored as it was typed, so a name must never be written there. |
+| Record of who opened a participant, if switched on | Twelve months. It holds the reader, the participant and the day, for staff and participants alike. It stays when personal details are removed, because it shows only the participant code from then on. |
 | Server messages | The application writes codes of errors, never names or entered text. How long your hosting keeps them is a hosting setting. |
 
 ## 8. At the end of a pilot

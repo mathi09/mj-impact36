@@ -28,6 +28,15 @@ describe("texts in English and Bahasa Melayu", () => {
     expect(ones.sort()).toEqual(others.sort());
   });
 
+  it("speaks the visible words of a button in its longer name, so that voice control finds it", () => {
+    const pairs = keys.filter((key) => key.endsWith("For") && key.slice(0, -3) in MESSAGES.en).map((key) => [key.slice(0, -3), key] as const);
+    expect(pairs.length).toBeGreaterThan(10);
+    for (const language of ["en", "ms"] as const) {
+      const texts = MESSAGES[language];
+      expect(pairs.filter(([short, long]) => !texts[long]!.includes(texts[short]!)).map(([, long]) => `${language} ${long}`)).toEqual([]);
+    }
+  });
+
   it("has words for every rule with which the database refuses a change", () => {
     const folder = "supabase/migrations";
     const sql = readdirSync(folder).map((file) => readFileSync(`${folder}/${file}`, "utf8")).join("\n");

@@ -265,7 +265,12 @@ export const en = {
     saved: "Outcomes saved.",
     noChange: "Nothing changed.",
     history: "Earlier values",
-    historyLine: "{measure}: {value}. {name}, {date}.",
+    historyLine: "{measure}: {value}. Saved by {name}, {date}.",
+    historyAsked: "Asked on {date}.",
+    askedOn: "Date asked",
+    askedOnHint: "The day the participant gave these answers.",
+    askedOnNew: "For the values you add now. Values that are already saved keep their own date.",
+    askedOnUnknown: "No date was kept for this value.",
   },
 };
 
@@ -531,6 +536,11 @@ export const ms: SameKeys<typeof en> = {
     saved: "Hasil disimpan.",
     noChange: "Tiada perubahan.",
     history: "Nilai terdahulu",
-    historyLine: "{measure}: {value}. {name}, {date}.",
+    historyLine: "{measure}: {value}. Disimpan oleh {name}, {date}.",
+    historyAsked: "Ditanya pada {date}.",
+    askedOn: "Tarikh ditanya",
+    askedOnHint: "Hari peserta memberi jawapan ini.",
+    askedOnNew: "Bagi nilai yang anda tambah sekarang. Nilai yang telah disimpan mengekalkan tarikhnya sendiri.",
+    askedOnUnknown: "Tiada tarikh direkodkan bagi nilai ini.",
   },
 };

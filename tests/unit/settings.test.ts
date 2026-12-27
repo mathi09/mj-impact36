@@ -15,7 +15,11 @@ const messages = (result: { success: boolean; error?: { issues: { path: Property
 
 describe("organisation settings", () => {
   it("tidies the prefix and the list of districts", () => {
-    expect(organisationInput.parse(organisation)).toEqual({ ...organisation, participant_code_prefix: "YC", location_options: ["Sik", "Yan"], min_group_size: 5, retention_months: 24 });
+    expect(organisationInput.parse(organisation)).toEqual({ ...organisation, participant_code_prefix: "YC", location_options: ["Sik", "Yan"], min_group_size: 5, retention_months: 24, second_approver: false, record_reading: false });
+  });
+  it("switches a rule on only when its box is ticked", () => {
+    expect(organisationInput.parse({ ...organisation, second_approver: "yes" })).toMatchObject({ second_approver: true, record_reading: false });
+    expect(organisationInput.parse({ ...organisation, record_reading: "yes" })).toMatchObject({ second_approver: false, record_reading: true });
   });
   it("never lets the smallest group go under three", () => {
     expect(messages(organisationInput.safeParse({ ...organisation, min_group_size: "2" }))).toEqual([["min_group_size", "settings.minGroupRule"]]);

@@ -34,8 +34,8 @@ Yes means within the person's own organisation. "Assigned" means only the assign
 | Invite, suspend and change other members | No | Yes | No | No | No |
 | Change settings, notices and measures | No | Yes | Read notices and measures | No | No |
 | Decide who must use two-step sign-in, see who has it | For platform administrators | Yes | No | No | No |
-| Read the change history | No | Yes | No | No | No |
-| Review retention, remove personal details | No | Yes | No | No | No |
+| Read the change history and who opened a participant | No | Yes | No | No | No |
+| Review retention, keep personal details longer, remove them | No | Yes | No | No | No |
 | **Programmes** | | | | | |
 | Create a programme, assign its managers | No | Yes | No | No | No |
 | Edit, archive, add cohorts, coaches, targets and measurement points | No | Yes | Assigned | No | No |
@@ -74,7 +74,7 @@ Yes means within the person's own organisation. "Assigned" means only the assign
 | `/api/health` | Everybody. It says only whether the application works. |
 | `/platform` | Platform administrator |
 | `/overview`, `/programmes`, `/programmes/[id]`, `/programmes/[id]/edit`, `/participants/new`, `/participants/import`, `/participants/import/[id]`, `/participants/import/template`, `/participants/[id]/edit`, `/assessments/templates`, `/assessments/templates/[id]`, `/outcomes/export`, `/reports`, `/reports/new`, `/reports/[id]`, `/reports/[id]/edit`, `/settings`, `/settings/notices`, `/settings/measures`, `/settings/exports` | Organisation administrator, programme manager |
-| `/programmes/new`, `/settings/organisation`, `/settings/members`, `/settings/measures/new`, `/settings/audit`, `/settings/retention` | Organisation administrator |
+| `/programmes/new`, `/settings/organisation`, `/settings/members`, `/settings/measures/new`, `/settings/audit`, `/settings/audit/reading`, `/settings/retention` | Organisation administrator |
 | `/today`, `/record`, `/participants`, `/participants/[id]`, `/sessions` and its pages, `/coaching`, `/follow-ups/new`, `/follow-ups/[id]`, `/assessments`, `/assessments/record`, `/assessments/[id]`, `/outcomes`, `/outcomes/record` | Organisation administrator, programme manager, coach |
 | `/shared-reports`, `/shared-reports/[id]` | Funder |
 
@@ -96,7 +96,9 @@ Yes means within the person's own organisation. "Assigned" means only the assign
 
 **Archived programmes and cohorts** are read only for participant records. Reports and exports still work. Recording a withdrawal and removing personal details stay possible.
 
-**Approval by the author.** The system warns when the approver also submitted the report, and when another approved report covers almost the same people. It does not block either. Small organisations may have one administrator. Decide in your own procedure whether a second person must approve.
+**Approval by the author.** Unless you change it, the person who submitted a report can also approve it, because a small organisation may have one administrator. The page points it out. Settings, Organisation has the rule "A second person approves each report". With it, the database refuses the approval by the person who submitted, and the page says so. The system also warns, but does not stop, when another approved report covers almost the same people.
+
+**Who opened a participant.** Settings, Organisation can switch on a record of who opened the pages of a participant: the record itself, its form, a follow-up action, an assessment and the forms for scores and business values. It holds one line for each person and day, for twelve months, and only administrators can read it. If the line cannot be written, the page does not open. Lists, sessions, reports and data files are not part of it: the history of data files shows those who made a file. The record starts on the day it is switched on. Tell your staff before you switch it on.
 
 **Funder view.** A funder sees "Approved on" with a date and no staff name. Withdrawing a report, stopping the sharing, suspending the member or a participant's withdrawal of monitoring permission closes the report at once.
 
@@ -134,7 +136,7 @@ Signed-in people can write these fields directly, still limited by the policies 
 
 ## Limits
 
-- Reading is not logged. The change history holds edits, permissions, approvals, sharing, access changes and exports.
+- The change history holds edits, permissions, approvals, sharing, access changes and exports. Reading is recorded only if the organisation switches it on, and only for the pages of one participant. Lists that show names are not covered.
 - An organisation administrator cannot reset a password. With email, people ask for a link themselves. Without it, the operator does it on the server with `npm run user:password`. A new password signs out the other devices and is written to the change history.
 - After eight wrong passwords for one address within five minutes, or five wrong codes within fifteen minutes, nobody can sign in with that address for a while. The count is shared by all servers.
 - An administrator cannot switch off two-step sign-in for a lost phone. The operator does it with `npm run user:two-step`.

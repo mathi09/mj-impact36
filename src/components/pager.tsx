@@ -10,10 +10,11 @@ export function pageOf<Row>(rows: Row[], requested: string | undefined): { rows:
   return { rows: rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, pages };
 }
 
-export async function Pager({ path, params, page, pages }: { path: string; params: Record<string, string | undefined>; page: number; pages: number }) {
+/** `name` is the word in the address. A page with two lists needs one for each. */
+export async function Pager({ path, params, name = "page", page, pages }: { path: string; params: Record<string, string | undefined>; name?: string; page: number; pages: number }) {
   const { t } = await getI18n();
   if (pages < 2) return null;
-  const to = (n: number) => href(path, { ...params, page: n > 1 ? String(n) : undefined });
+  const to = (n: number) => href(path, { ...params, [name]: n > 1 ? String(n) : undefined });
   return (
     <nav aria-label={t("common.page", { page, pages })} className="no-print flex flex-wrap items-center justify-center gap-3 border-t border-line p-4">
       {page > 1 && <ButtonLink href={to(page - 1)}>{t("common.previous")}</ButtonLink>}

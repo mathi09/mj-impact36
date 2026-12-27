@@ -163,12 +163,12 @@ describe("business outcomes", () => {
     ws.manager.db.rpc("save_outcomes", {
       p_enrolment: enrolmentId,
       p_wave: ws.waves[more.wave ?? "baseline"]!,
-      p_values: values.map(({ code, ...rest }) => ({ indicator_id: indicators[code as string], state: "recorded", source: "self_reported", ...rest })) as never,
+      p_values: values.map(({ code, ...rest }) => ({ indicator_id: indicators[code as string], state: "recorded", source: "self_reported", asked_on: today, ...rest })) as never,
       p_reason: more.reason,
     });
   const read = async (enrolmentId: string) =>
     must(
-      await ws.manager.db.from("outcome_records").select("state, value, codes, source, reference_month, is_current, revision, indicator:outcome_indicators(code)").eq("enrolment_id", enrolmentId).order("recorded_at"),
+      await ws.manager.db.from("outcome_records").select("state, value, codes, source, reference_month, asked_on, is_current, revision, indicator:outcome_indicators(code)").eq("enrolment_id", enrolmentId).order("recorded_at"),
     );
 
   it("accept a loss, and never work out profit from sales", async () => {
@@ -205,6 +205,44 @@ describe("business outcomes", () => {
     expect(await answer(save(id, [{ code: "business_challenges", codes: ["unknown"] }]))).toBe("outcome_unknown_option");
     expect(await answer(save(id, [{ code: "confidence", codes: ["capital"] }]))).toBe("outcome_wrong_type");
     expect(await read(id)).toEqual([]);
+  });
+
+  it("keep the day they were asked, which a correction does not move by itself", async () => {
+    const id = await person("Hasil Bertarikh");
+    const asked = addDays(today, -30);
+    const sales = (more: Record<string, unknown> = {}) => [{ code: "monthly_sales", value: 700, reference_month: month, asked_on: asked, ...more }];
+    expect(await answer(save(id, sales({ asked_on: null })))).toBe("outcome_needs_date");
+    expect(await answer(save(id, sales({ asked_on: addDays(today, 1) })))).toBe("date_in_future");
+    expect(await answer(save(id, sales({ asked_on: addDays(month, -3) })))).toBe("outcome_month_after_asked");
+    expect(must(await save(id, sales()))).toBe(1);
+    expect(must(await save(id, sales()))).toBe(0);
+    // Another day is a correction like any other.
+    expect(await answer(save(id, sales({ asked_on: addDays(today, -29) })))).toBe("correction_needs_reason");
+    expect(must(await save(id, sales({ asked_on: addDays(today, -29) }), { reason: "Tarikh salah" }))).toBe(1);
+    expect((await read(id)).map((r) => [r.asked_on, r.is_current])).toEqual([
+      [asked, false],
+      [addDays(today, -29), true],
+    ]);
+  });
+
+  it("leave the date empty where it was never kept, instead of inventing one", async () => {
+    const id = await person("Hasil Lama");
+    must(await save(id, [{ code: "digital_practices", value: 2 }]));
+    await stored("alter table public.outcome_records disable trigger outcome_records_check");
+    try {
+      await stored("update public.outcome_records set asked_on = null where enrolment_id = $1", [id]);
+    } finally {
+      await stored("alter table public.outcome_records enable trigger outcome_records_check");
+    }
+    expect(must(await save(id, [{ code: "digital_practices", value: 2, asked_on: null }]))).toBe(0);
+    expect(must(await save(id, [{ code: "digital_practices", value: 3, asked_on: null }], { reason: "Salah kira" }))).toBe(1);
+    expect((await read(id)).map((r) => [r.value, r.asked_on])).toEqual([
+      [2, null],
+      [3, null],
+    ]);
+    // Once a date is there, it cannot be dropped again.
+    expect(must(await save(id, [{ code: "digital_practices", value: 3 }], { reason: "Tarikh dijumpai" }))).toBe(1);
+    expect(await answer(save(id, [{ code: "digital_practices", value: 3, asked_on: null }], { reason: "x" }))).toBe("outcome_needs_date");
   });
 
   it("keep the earlier answer when one is corrected", async () => {

@@ -137,7 +137,7 @@ for (const view of VIEWS) {
 
   test(`settings ${view.name}`, async ({ page }) => {
     await signIn(page, "rohana@seripadi.example", DEMO_PASSWORD);
-    await check(page, view, ["", "/organisation", "/members", "/notices", "/measures", "/measures/new", "/exports", "/audit", "/retention"].map((p) => `/settings${p}`));
+    await check(page, view, ["", "/organisation", "/members", "/notices", "/measures", "/measures/new", "/exports", "/audit", "/audit/reading", "/retention"].map((p) => `/settings${p}`));
   });
 
   test(`everything a coach sees ${view.name}`, async ({ page }) => {

@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { IndicatorRecord, OutcomeRecord } from "@/data/measurement";
 import { unitText } from "@/i18n/values";
 import { AppLink } from "./app-link";
-import { ActionForm, CheckField, ChoiceField, SelectField, SubmitButton, TextField, useFormState, type FormAction } from "./form";
+import { ActionForm, CheckField, ChoiceField, DateField, SelectField, SubmitButton, TextField, useFormState, type FormAction } from "./form";
 import { useI18n } from "./i18n-provider";
 import { Notice, Section } from "./ui";
 
@@ -28,7 +28,7 @@ function CodesField({ name, options, chosen }: { name: string; options: { value:
   );
 }
 
-function Measure({ indicator, current, months, month }: { indicator: IndicatorRecord; current: OutcomeRecord | undefined; months: string[]; month: string }) {
+function Measure({ indicator, current, months, month, today }: { indicator: IndicatorRecord; current: OutcomeRecord | undefined; months: string[]; month: string; today: string }) {
   const i18n = useI18n();
   const { t, number, pick, month: monthName, language } = i18n;
   const [state, setState] = useState<string>(current?.state ?? "recorded");
@@ -62,7 +62,7 @@ function Measure({ indicator, current, months, month }: { indicator: IndicatorRe
             {indicator.value_type !== "codes" && (
               <TextField
                 name={`${name}.value`}
-                label={indicator.value_type === "currency" ? t("outcomes.amount") : `${t("outcomes.value")} (${unitText(i18n, indicator.unit)})`}
+                label={indicator.value_type === "currency" ? t("outcomes.amount") : `${t("outcomes.value")}: ${unitText(i18n, indicator.unit)}`}
                 hint={hint}
                 inputMode={min === null || min < 0 ? "text" : "decimal"}
                 defaultValue={current?.value ?? ""}
@@ -86,6 +86,18 @@ function Measure({ indicator, current, months, month }: { indicator: IndicatorRe
             <TextField name={`${name}.note`} label={t("outcomes.evidence")} hint={t("outcomes.evidenceHint")} maxLength={500} optional defaultValue={current?.evidence_note ?? ""} />
           </div>
         )}
+        {/* A saved value keeps the day it was asked, also when a typing mistake is corrected later. */}
+        {current && (
+          <DateField
+            name={`${name}.asked_on`}
+            label={t("outcomes.askedOn")}
+            hint={current.asked_on ? undefined : t("outcomes.askedOnUnknown")}
+            optional={!current.asked_on}
+            defaultValue={current.asked_on ?? ""}
+            max={today}
+            className="max-w-xs"
+          />
+        )}
       </div>
     </Section>
   );
@@ -99,6 +111,7 @@ export function OutcomeForm({
   records,
   months,
   month,
+  today,
   list,
   cancelHref,
 }: {
@@ -111,10 +124,12 @@ export function OutcomeForm({
   months: string[];
   /** The month suggested for a new value. */
   month: string;
+  today: string;
   list?: string;
   cancelHref: string;
 }) {
   const { t } = useI18n();
+  const saved = new Map(records.map((r) => [r.indicator_id, r]));
   return (
     <ActionForm action={action} className="space-y-6">
       <input type="hidden" name="enrolment_id" value={enrolmentId} />
@@ -122,8 +137,20 @@ export function OutcomeForm({
       <input type="hidden" name="wave" value={wave.code} />
       {list && <input type="hidden" name="list" value={list} />}
       {records.length > 0 && <Notice tone="warn">{t("outcomes.correctionLead")}</Notice>}
+      {indicators.some((i) => !saved.has(i.id)) && (
+        <Section>
+          <DateField
+            name="asked_on"
+            label={t("outcomes.askedOn")}
+            hint={t(records.length > 0 ? "outcomes.askedOnNew" : "outcomes.askedOnHint")}
+            defaultValue={today}
+            max={today}
+            className="max-w-xs"
+          />
+        </Section>
+      )}
       {indicators.map((indicator) => (
-        <Measure key={indicator.id} indicator={indicator} current={records.find((r) => r.indicator_id === indicator.id)} months={months} month={month} />
+        <Measure key={indicator.id} indicator={indicator} current={saved.get(indicator.id)} months={months} month={month} today={today} />
       ))}
       {records.length > 0 && (
         <Section>

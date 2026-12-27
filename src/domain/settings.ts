@@ -20,6 +20,8 @@ export const organisationInput = z.object({
   min_group_size: wholeNumber(3, 50, key("settings.minGroupRule")),
   retention_months: wholeNumber(1, 240, key("settings.retentionRule")),
   two_step_for: oneOf(TWO_STEP_SCOPES),
+  second_approver: checked,
+  record_reading: checked,
 });
 
 export const noticeInput = { body_en: longText, body_ms: longText };

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { maybe, must } from "@/data/client";
+import { maybe, must, type Db } from "@/data/client";
 import { addDays, malaysianDate } from "@/domain/dates";
 import { newToken, sha256 } from "@/lib/tokens";
 import { privileged } from "../../scripts/lib/local";
@@ -194,6 +194,45 @@ describe("the retention review", () => {
     }
   });
 
+  it("comes back after a decision to keep details longer, and the decision can end earlier", async () => {
+    const { admin, manager } = ws;
+    const { participantId } = await enrol(ws, ws.cohortB, "Simpan Lebih Lama");
+    const { ends_on } = must(await admin.db.from("cohorts").select("ends_on").eq("id", ws.cohortB).single());
+    const due = async () => must(await admin.db.rpc("retention_due", { p_org: ws.orgId })).find((r) => r.participant_id === participantId)?.review_on ?? null;
+    const later = async () => must(await admin.db.rpc("retention_calendar", { p_org: ws.orgId })).reduce((sum, r) => sum + r.people, 0);
+    const keep = (until: string, reason = "Tuntutan masih berjalan", db = admin.db) => answer(db.rpc("set_retention_hold", { p_participant: participantId, p_until: until, p_reason: reason }));
+    must(await admin.db.from("organisations").update({ retention_months: 1 }).eq("id", ws.orgId).select("id"));
+    must(await manager.db.from("cohorts").update({ starts_on: addDays(today, -100), ends_on: addDays(today, -62) }).eq("id", ws.cohortB).select("id"));
+    try {
+      expect(await due()).not.toBeNull();
+      const planned = await later();
+      expect(await keep(addDays(today, 90), undefined, manager.db)).toBe("42501");
+      expect(await keep(today)).toBe("keep_until_wrong");
+      expect(await keep(addDays(today, 4000))).toBe("keep_until_wrong");
+      expect(await keep(addDays(today, 90), "  ")).toBe("reason_required");
+      expect(await keep(addDays(today, 90))).toBe("allowed");
+      expect([await due(), await later()]).toEqual([null, planned + 1]);
+      // A second decision replaces the first one. The history keeps both dates and leaves the reason out.
+      expect(await keep(addDays(today, 120), "Sebab kedua")).toBe("allowed");
+      expect(must(await admin.db.from("retention_holds").select("keep_until, reason, decided_by").eq("participant_id", participantId))).toEqual([{ keep_until: addDays(today, 120), reason: "Sebab kedua", decided_by: admin.id }]);
+      const history = must(await admin.db.from("audit_events").select("action, details").eq("entity", "retention_holds").eq("entity_id", participantId).order("id"));
+      expect(history.map((h) => h.action)).toEqual(["retention_holds.insert", "retention_holds.update"]);
+      expect(history[1]!.details).toMatchObject({ before: { keep_until: addDays(today, 90) }, after: { keep_until: addDays(today, 120) } });
+      expect(JSON.stringify(history)).not.toMatch(/Tuntutan|Sebab kedua/);
+      // The day after the last day, the person is on the list again, with that day as the date of the review.
+      await stored("update public.retention_holds set keep_until = $2 where participant_id = $1", [participantId, addDays(today, -1)]);
+      expect(await due()).toBe(today);
+      expect(await keep(addDays(today, 60))).toBe("allowed");
+      expect(await answer(manager.db.rpc("end_retention_hold", { p_participant: participantId }))).toBe("42501");
+      maybe(await admin.db.rpc("end_retention_hold", { p_participant: participantId }));
+      expect(await due()).not.toBeNull();
+      expect(must(await admin.db.from("retention_holds").select("participant_id").eq("participant_id", participantId))).toEqual([]);
+    } finally {
+      must(await manager.db.from("cohorts").update({ starts_on: addDays(today, -60), ends_on }).eq("id", ws.cohortB).select("id"));
+      must(await admin.db.from("organisations").update({ retention_months: 24 }).eq("id", ws.orgId).select("id"));
+    }
+  });
+
   it("removes every trace of the person's name and words, and keeps the coded results", async () => {
     const { manager, admin, coachA } = ws;
     const { participantId, enrolmentId } = await enrol(ws, ws.cohortA, FULL_NAME, { phone: PHONE, reference: "RUJ-RAHSIA" });
@@ -219,6 +258,8 @@ describe("the retention review", () => {
     maybe(await coachA.db.rpc("update_follow_up", { p_follow_up: action, p_status: "completed", p_result: "Keputusan rahsia", p_evidence_ref: "Bukti rahsia" }));
     maybe(await manager.db.rpc("record_consent", { p_participant: participantId, p_purpose: "photographs", p_status: "withdrawn", p_recorded_on: today, p_note: "Alasan rahsia gambar" }));
     maybe(await manager.db.rpc("transfer_enrolment", { p_enrolment: enrolmentId, p_to_cohort: ws.cohortB, p_reason: "Alasan rahsia pindah" }));
+    // A decision to keep the details holds the removal back until its last day is over.
+    maybe(await admin.db.rpc("set_retention_hold", { p_participant: participantId, p_until: addDays(today, 5), p_reason: "Alasan rahsia simpan" }));
     expect((await findable(SECRETS)).length).toBeGreaterThan(10);
 
     const remove = (db = admin.db) => answer(db.rpc("anonymise_participant", { p_participant: participantId, p_reason: "Diminta oleh peserta" }));
@@ -229,8 +270,11 @@ describe("the retention review", () => {
     must(await manager.db.from("programmes").update({ archived_at: new Date().toISOString() }).eq("id", ws.programmeId).select("id"));
     try {
       expect(await answer(admin.db.rpc("anonymise_participant", { p_participant: participantId, p_reason: " " }))).toBe("reason_required");
+      expect(await remove()).toBe("participant_kept");
+      await stored("update public.retention_holds set keep_until = $2 where participant_id = $1", [participantId, addDays(today, -1)]);
       expect(await remove()).toBe("allowed");
       expect(await remove()).toBe("participant_already_removed");
+      expect(await answer(admin.db.rpc("set_retention_hold", { p_participant: participantId, p_until: addDays(today, 5), p_reason: "Terlambat" }))).toBe("participant_already_removed");
     } finally {
       must(await manager.db.from("programmes").update({ archived_at: null }).eq("id", ws.programmeId).select("id"));
     }
@@ -245,5 +289,43 @@ describe("the retention review", () => {
     expect(must(await manager.db.from("attendance").select("status").eq("enrolment_id", enrolmentId))).toEqual([{ status: "present" }]);
     const [event] = must(await admin.db.from("audit_events").select("actor_id, details").eq("entity", "participants").eq("entity_id", participantId).order("id", { ascending: false }).limit(1));
     expect(event).toMatchObject({ actor_id: admin.id, details: { reason: "Diminta oleh peserta" } });
+  });
+});
+
+describe("the record of who opened a participant", () => {
+  const switchTo = async (on: boolean) => must(await ws.admin.db.from("organisations").update({ record_reading: on }).eq("id", ws.orgId).select("id"));
+  const open = (db: Db, participantId: string) => answer(db.rpc("log_reading", { p_participant: participantId }));
+
+  it("is written only where the organisation asks for it, once a day for each person", async () => {
+    const { participantId } = await enrol(ws, ws.cohortA, "Dibuka Setiap Hari");
+    const lines = async (db: Db = ws.admin.db) => must(await db.from("reading_log").select("reader_id, read_on").eq("participant_id", participantId).order("reader_id"));
+    expect(await open(ws.coachA.db, participantId)).toBe("allowed");
+    expect(await lines()).toEqual([]);
+    await switchTo(true);
+    try {
+      for (const db of [ws.coachA.db, ws.coachA.db, ws.manager.db]) expect(await open(db, participantId)).toBe("allowed");
+      expect(await lines()).toEqual([ws.coachA.id, ws.manager.id].sort().map((reader_id) => ({ reader_id, read_on: today })));
+      // Nobody leaves a line for a person they may not open, and only administrators read the record.
+      expect(await open(ws.coachB.db, participantId)).toBe("42501");
+      expect(await Promise.all([ws.manager, ws.coachA, ws.funder].map((p) => lines(p.db)))).toEqual([[], [], []]);
+      expect(await answer(ws.admin.db.from("reading_log").delete().eq("participant_id", participantId))).toBe("42501");
+    } finally {
+      await switchTo(false);
+    }
+  });
+
+  it("drops lines after twelve months", async () => {
+    const { participantId } = await enrol(ws, ws.cohortA, "Dibuka Tahun Lalu");
+    await switchTo(true);
+    try {
+      const old = (days: number) =>
+        stored("insert into public.reading_log (organisation_id, participant_id, reader_id, read_on) values ($1, $2, $3, $4)", [ws.orgId, participantId, ws.manager.id, addDays(today, -days)]);
+      await Promise.all([old(300), old(400)]);
+      expect(await open(ws.coachA.db, participantId)).toBe("allowed");
+      const days = must(await ws.admin.db.from("reading_log").select("read_on").eq("participant_id", participantId).order("read_on")).map((r) => r.read_on);
+      expect(days).toEqual([addDays(today, -300), today]);
+    } finally {
+      await switchTo(false);
+    }
   });
 });

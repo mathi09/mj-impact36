@@ -110,7 +110,7 @@ function longRows(p: Plan): CsvCell[][] {
         const o = p.outcome(fact.enrolmentId, wave.id, indicator.id);
         const value = indicator.value_type === "codes" ? null : recorded(o, o?.value ?? null);
         const codes = indicator.value_type === "codes" ? recorded(o, joined(o?.codes)) : null;
-        rows.push([...cells, wave.code, indicator.code, o?.state ?? "missing", value, codes, o?.unit ?? indicator.unit, null, recorded(o, month(o?.referenceMonth)), recorded(o, o?.source ?? null), null]);
+        rows.push([...cells, wave.code, indicator.code, o?.state ?? "missing", value, codes, o?.unit ?? indicator.unit, recorded(o, o?.askedOn ?? null), recorded(o, month(o?.referenceMonth)), recorded(o, o?.source ?? null), null]);
       }
     }
   }
@@ -150,6 +150,7 @@ function wideColumns(p: Plan): WideColumn[] {
         { name, read: (id) => recorded(at(id), isList ? joined(at(id)?.codes) : (at(id)?.value ?? null)), about: { ...about, part: "value" } },
         { name: about.status, read: (id) => at(id)?.state ?? "missing", about: { ...about, part: "status" } },
       );
+      columns.push({ name: `${name}_date`, read: (id) => recorded(at(id), at(id)?.askedOn ?? null), about: { ...about, part: "date" } });
       if (indicator.needs_month) columns.push({ name: `${name}_month`, read: (id) => recorded(at(id), month(at(id)?.referenceMonth)), about: { ...about, part: "month" } });
       columns.push({ name: `${name}_source`, read: (id) => recorded(at(id), at(id)?.source ?? null), about: { ...about, part: "source" } });
     }
@@ -174,6 +175,7 @@ export function exportDictionary(i18n: I18n, data: Labels, facts: ProgrammeFacts
   const never = t("dictionary.never");
   const optional = t("dictionary.emptyNotRecorded");
   const unless = (column: string) => t("dictionary.emptyByStatus", { column });
+  const undated = (column: string) => t("dictionary.emptyOrUndated", { column });
 
   const about = (column: string, more: { type?: MessageKey; unit?: string; values?: string; missing?: string; label?: string; text?: string }): CsvCell[] => [
     column,
@@ -232,7 +234,7 @@ export function exportDictionary(i18n: I18n, data: Labels, facts: ProgrammeFacts
         ...p.indicators.map((i) => [i.unit, unitText(i18n, i.unit)] as const),
       ]),
     ];
-    // A long row fills only the columns that suit its variable. Business outcomes have no date of assessment, for example.
+    // A long row fills only the columns that suit its variable. A score has no reference month, for example.
     const unlessUsed = t("dictionary.emptyOrUnused", { column: "status" });
     return [
       header,
@@ -243,7 +245,7 @@ export function exportDictionary(i18n: I18n, data: Labels, facts: ProgrammeFacts
       about("value", { type: "dictionary.number", missing: unlessUsed }),
       about("codes", { type: "dictionary.codesType", missing: unlessUsed }),
       about("unit", { label: t("dictionary.unitLabel"), values: list(units) }),
-      about("recorded_on", { type: "dictionary.dateType", missing: unlessUsed }),
+      about("recorded_on", { type: "dictionary.dateType", missing: undated("status") }),
       about("reference_month", { type: "dictionary.monthType", missing: unlessUsed }),
       about("source", { values: t("dictionary.sourceValues"), missing: unlessUsed }),
       about("version", { type: "dictionary.whole", missing: unlessUsed }),
@@ -263,7 +265,7 @@ export function exportDictionary(i18n: I18n, data: Labels, facts: ProgrammeFacts
         case "status":
           return row("dictionary.wideStatus", "dictionary.codeType", t("dictionary.statusValues"), never);
         case "date":
-          return row("dictionary.wideDate", "dictionary.dateType", null, unless(a.status));
+          return isScore ? row("dictionary.wideDate", "dictionary.dateType", null, unless(a.status)) : row("dictionary.wideAsked", "dictionary.dateType", null, undated(a.status));
         case "month":
           return row("dictionary.wideMonth", "dictionary.monthType", null, unless(a.status));
         case "source":

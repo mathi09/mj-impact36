@@ -4,7 +4,7 @@ import { z } from "zod";
 import { changed, DataError, maybe, must } from "@/data/client";
 import { CONSENT_PURPOSES, ROLES } from "@/domain/options";
 import { measureInput, measureNames, measureUnit, noticeInput, organisationInput, readChoices } from "@/domain/settings";
-import { email, oneOf, text, uuid } from "@/domain/validation";
+import { email, isoDate, oneOf, text, uuid } from "@/domain/validation";
 import { ADMINS, memberAction, UserError } from "../action";
 import { invite } from "../invitations";
 
@@ -93,4 +93,14 @@ export const switchMeasure = memberAction("measures.switch", ADMINS, z.object({ 
 export const removePersonalDetails = memberAction("retention.remove", ADMINS, z.object({ id: uuid, reason: text(300) }), async ({ id, reason }, { db }) => {
   maybe(await db.rpc("anonymise_participant", { p_participant: id, p_reason: reason }));
   return { message: "retention.done" };
+});
+
+export const keepLonger = memberAction("retention.keep", ADMINS, z.object({ id: uuid, keep_until: isoDate, reason: text(300) }), async ({ id, keep_until, reason }, { db }, i18n) => {
+  maybe(await db.rpc("set_retention_hold", { p_participant: id, p_until: keep_until, p_reason: reason }));
+  return { message: "retention.keepDone", values: { date: i18n.date(keep_until) } };
+});
+
+export const endKeeping = memberAction("retention.end", ADMINS, z.object({ id: uuid }), async ({ id }, { db }) => {
+  maybe(await db.rpc("end_retention_hold", { p_participant: id }));
+  return { message: "retention.endDone" };
 });

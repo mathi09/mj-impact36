@@ -95,6 +95,8 @@ export interface OutcomeFact {
   /** First day of the month the value describes. */
   referenceMonth: IsoDate | null;
   source: "self_reported" | "documented" | null;
+  /** The day the participant gave the value. Empty for values saved before this was kept. */
+  askedOn: IsoDate | null;
 }
 
 export interface FollowUpFact {

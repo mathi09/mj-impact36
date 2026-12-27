@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useId, useTransition } from "react";
+import { useEffect, useId, useRef, useTransition } from "react";
 import { useReady } from "./form";
 import { useI18n } from "./i18n-provider";
 
@@ -24,14 +24,24 @@ export function FilterBar({ fields, label }: { fields: FilterField[]; label: str
   const router = useRouter();
   const ready = useReady();
   const [pending, start] = useTransition();
+  // What was asked for last. A second filter chosen while the page still loads is added to the first one.
+  const wanted = useRef("");
+  useEffect(() => {
+    wanted.current = search.toString();
+  }, [search]);
 
-  const change = (field: FilterField, value: string) => {
-    const next = new URLSearchParams(search);
-    if (value) next.set(field.name, value);
-    else next.delete(field.name);
-    for (const name of ["page", ...(field.resets ?? [])]) next.delete(name);
+  const apply = (edit: (next: URLSearchParams) => void) => {
+    const next = new URLSearchParams(wanted.current);
+    edit(next);
+    wanted.current = next.toString();
     start(() => router.push(`${path}?${next}`, { scroll: false }));
   };
+  const change = (field: FilterField, value: string) =>
+    apply((next) => {
+      if (value) next.set(field.name, value);
+      else next.delete(field.name);
+      for (const name of ["page", ...(field.resets ?? [])]) next.delete(name);
+    });
   const dated = fields.filter((f) => !f.options && f.value);
 
   return (
@@ -69,11 +79,7 @@ export function FilterBar({ fields, label }: { fields: FilterField[]; label: str
         <button
           type="button"
           className="btn btn-secondary col-span-2"
-          onClick={() => {
-            const next = new URLSearchParams(search);
-            for (const field of dated) next.delete(field.name);
-            start(() => router.push(`${path}?${next}`, { scroll: false }));
-          }}
+          onClick={() => apply((next) => dated.forEach((field) => next.delete(field.name)))}
         >
           {t("filters.clearPeriod")}
         </button>

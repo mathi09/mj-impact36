@@ -129,7 +129,7 @@ export async function loadOutcomeRecords(db: Db, orgId: string, enrolmentId: str
   return must(
     await db
       .from("outcome_records")
-      .select("id, wave_id, indicator_id, state, value, codes, unit, reference_month, source, evidence_note, revision, is_current, correction_reason, recorded_at, recorder:profiles(full_name)")
+      .select("id, wave_id, indicator_id, state, value, codes, unit, reference_month, source, evidence_note, asked_on, revision, is_current, correction_reason, recorded_at, recorder:profiles(full_name)")
       .eq("organisation_id", orgId)
       .eq("enrolment_id", enrolmentId)
       .order("revision", { ascending: false }),

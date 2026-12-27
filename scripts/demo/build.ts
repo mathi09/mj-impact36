@@ -126,6 +126,8 @@ export async function buildDemo(password: string): Promise<DemoResult> {
   users.admin = await addMember(platform, orgId, "org_admin", ACCOUNTS.admin, password);
   users.otherAdmin = await addMember(platform, otherOrg, "org_admin", ACCOUNTS.otherAdmin, password);
   const admin = await signIn(ACCOUNTS.admin.email, password);
+  // Shows what the record of readers looks like. A new organisation starts without it.
+  must(await admin.from("organisations").update({ record_reading: true }).eq("id", orgId).select("id"));
   users.manager = await addMember(admin, orgId, "programme_manager", ACCOUNTS.manager, password);
   users.coachA = await addMember(admin, orgId, "coach", ACCOUNTS.coachA, password);
   users.coachB = await addMember(admin, orgId, "coach", ACCOUNTS.coachB, password);
@@ -275,22 +277,22 @@ export async function buildDemo(password: string): Promise<DemoResult> {
     source: value === "missing" || value === "declined" ? null : documented ? "documented" : "self_reported",
     evidence_note: documented ? "Sales book seen during the visit" : null,
   });
-  const saveOutcomes = async (db: Db, enrolmentId: string, wave: string, items: [string, Value, string | null, boolean?][]) => {
-    const values = items.filter(([, value]) => value !== null && value !== undefined).map(([code, value, month, doc]) => entry(code, value, month, doc));
+  const saveOutcomes = async (db: Db, enrolmentId: string, wave: string, askedOn: string, items: [string, Value, string | null, boolean?][]) => {
+    const values = items.filter(([, value]) => value !== null && value !== undefined).map(([code, value, month, doc]) => ({ ...entry(code, value, month, doc), asked_on: askedOn }));
     if (values.length) must(await db.rpc("save_outcomes", { p_enrolment: enrolmentId, p_wave: wave, p_values: values }));
   };
   const lastMonth = monthStart(today, -1);
   for (const [i, { enrolmentId }] of a.entries()) {
     const before = monthStart(day(-47), -1);
     const documented = i === 2 || i === 6;
-    await saveOutcomes(coachA, enrolmentId, w.baseline!, [
+    await saveOutcomes(coachA, enrolmentId, w.baseline!, day(-47), [
       ["monthly_sales", SALES_A[i]![0], before, documented],
       ["monthly_net_profit", PROFIT_A[i]![0], before, documented],
       ["digital_practices", PRACTICES_A[i]![0], null],
       ["confidence", CONFIDENCE_A[i]![0], null],
       ["business_challenges", CHALLENGES_A[i]![0], null],
     ]);
-    await saveOutcomes(coachA, enrolmentId, w.fu30!, [
+    await saveOutcomes(coachA, enrolmentId, w.fu30!, day(-14), [
       ["monthly_sales", SALES_A[i]![1], lastMonth, documented],
       ["monthly_net_profit", PROFIT_A[i]![1], lastMonth, documented],
       ["digital_practices", PRACTICES_A[i]![1], null],
@@ -300,7 +302,7 @@ export async function buildDemo(password: string): Promise<DemoResult> {
   }
   for (const [i, { enrolmentId }] of b.entries()) {
     const before = monthStart(day(-22), -1);
-    await saveOutcomes(coachB, enrolmentId, w.baseline!, [
+    await saveOutcomes(coachB, enrolmentId, w.baseline!, day(-22), [
       ["monthly_sales", SALES_B[i], before],
       ["monthly_net_profit", PROFIT_B[i], before],
       ["digital_practices", i < 11 ? (i * 2) % 5 : null, null],

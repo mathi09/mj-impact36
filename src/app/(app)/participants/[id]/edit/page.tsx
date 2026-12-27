@@ -8,6 +8,7 @@ import { displayPhone } from "@/domain/person";
 import { updateParticipant } from "@/server/actions/participants";
 import { getI18n } from "@/server/i18n";
 import { asId } from "@/server/programme";
+import { noteReading } from "@/server/reading";
 import { requireManager } from "@/server/session";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getI18n()).t("participants.editTitle") });
@@ -20,6 +21,7 @@ export default async function EditParticipantPage({ params }: PageProps<"/partic
     getI18n(),
   ]);
   if (!person || person.anonymisedAt) notFound();
+  await noteReading(session, person.id);
   return (
     <>
       <PageHeader title={t("participants.editTitle")} back={{ href: `/participants/${person.id}`, label: person.name ?? person.code }} />

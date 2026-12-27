@@ -5,6 +5,7 @@ import { Badge, ButtonLink, DataTable, Facts, Notice, PageHeader, Section } from
 import { loadEnrolment, loadResponse } from "@/data/measurement";
 import { getI18n } from "@/server/i18n";
 import { asId, href } from "@/server/programme";
+import { noteReading } from "@/server/reading";
 import { requireStaff } from "@/server/session";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getI18n()).t("assessments.answer") });
@@ -13,6 +14,7 @@ export default async function AssessmentPage({ params }: PageProps<"/assessments
   const session = await requireStaff();
   const response = (await loadResponse(session.db, session.orgId, asId((await params).id))) ?? notFound();
   const enrolment = (await loadEnrolment(session.db, session.orgId, response.enrolment_id)) ?? notFound();
+  await noteReading(session, enrolment.participantId);
   const { t, date, dateTime, number, pick } = await getI18n();
   const { version, wave } = response;
   const plain = (value: number) => number(value, 3, { trim: true });

@@ -3,18 +3,21 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AppLink } from "@/components/app-link";
 import { DateField, DialogButton, SelectField, TextAreaField, TextField } from "@/components/form";
+import { EndKeeping, KeepDetails } from "@/components/keep-details";
 import { RemoveDetails } from "@/components/remove-details";
 import { ScoreChange } from "@/components/score-change";
 import { Timeline } from "@/components/timeline";
 import { Badge, ButtonLink, Facts, Notice, PageHeader, Section } from "@/components/ui";
 import { loadParticipant, permissionOf } from "@/data/participants";
 import { loadOpenCohorts } from "@/data/programmes";
+import { loadHold } from "@/data/settings";
 import { malaysianDate } from "@/domain/dates";
 import { CONSENT_PURPOSES } from "@/domain/options";
 import { displayPhone } from "@/domain/person";
 import { changeEnrolmentStatus, enrolExisting, recordConsent, transferEnrolment } from "@/server/actions/participants";
 import { getI18n } from "@/server/i18n";
 import { asId, href } from "@/server/programme";
+import { noteReading } from "@/server/reading";
 import { requireStaff } from "@/server/session";
 
 /** The name never reaches the browser title, where history and shared screens would keep it. */
@@ -23,12 +26,16 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 export default async function ParticipantPage({ params }: PageProps<"/participants/[id]">) {
   const session = await requireStaff();
   const manager = session.role !== "coach";
-  const [person, openCohorts, i18n] = await Promise.all([
-    loadParticipant(session.db, session.orgId, asId((await params).id)),
+  const admin = session.role === "org_admin";
+  const id = asId((await params).id);
+  const [person, openCohorts, hold, i18n] = await Promise.all([
+    loadParticipant(session.db, session.orgId, id),
     loadOpenCohorts(session.db, session.orgId),
+    admin ? loadHold(session.db, session.orgId, id) : null,
     getI18n(),
   ]);
   if (!person) notFound();
+  await noteReading(session, person.id);
   const { t, date } = i18n;
   const today = malaysianDate();
   const monitoring = permissionOf(person.consents, "programme_monitoring");
@@ -269,10 +276,33 @@ export default async function ParticipantPage({ params }: PageProps<"/participan
               </details>
             )}
           </Section>
-          {editable && session.role === "org_admin" && (
+          {editable && admin && (
             <Section id="remove" title={t("retention.request")} lead={t("retention.requestLead")}>
-              <RemoveDetails participantId={person.id} code={person.code} />
+              {hold && (
+                <p className="mb-3 wrap-anywhere">{t(hold.keep_until < today ? "retention.wasKept" : "retention.isKept", { date: date(hold.keep_until), reason: hold.reason })}</p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {/* While a decision to keep the details stands, only that decision can be changed. */}
+                {hold && hold.keep_until >= today ? (
+                  <>
+                    <KeepDetails participantId={person.id} code={person.code} current={hold} />
+                    <EndKeeping participantId={person.id} code={person.code} />
+                  </>
+                ) : (
+                  <>
+                    <KeepDetails participantId={person.id} code={person.code} />
+                    <RemoveDetails participantId={person.id} code={person.code} />
+                  </>
+                )}
+              </div>
             </Section>
+          )}
+          {admin && session.active.recordReading && (
+            <p>
+              <AppLink href={href("/settings/audit/reading", { participant: person.id })} className="link">
+                {t("audit.whoOpened")}
+              </AppLink>
+            </p>
           )}
         </div>
       </div>
