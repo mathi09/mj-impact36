@@ -1,8 +1,9 @@
 /**
- * npm run db:start, npm run db:stop, npm run db:reset, npm run db:delete
+ * npm run db:start, db:stop, db:update, db:reset, db:delete
  *
- * "stop" keeps the data. "reset" empties the database and builds the tables
- * again. "delete" removes the database from this computer.
+ * "stop" keeps the data. "update" adds what a newer version of the application
+ * needs and keeps the data as well. "reset" empties the database and builds the
+ * tables again. "delete" removes the database from this computer.
  *
  * The local database has a password that anyone can look up. These commands put
  * it on a network that only this computer can reach, so that other people on the
@@ -13,12 +14,18 @@ import { confirmed } from "./lib/confirm";
 
 const NETWORK = "mj-impact360-local";
 const THIS_COMPUTER = ["com.docker.network.bridge.host_binding_ipv4", "127.0.0.1"] as const;
-const COMMANDS: Record<string, string[]> = { start: ["start"], stop: ["stop"], reset: ["db", "reset"], delete: ["stop", "--no-backup"] };
+const COMMANDS: Record<string, string[]> = {
+  start: ["start"],
+  stop: ["stop"],
+  update: ["migration", "up"],
+  reset: ["db", "reset"],
+  delete: ["stop", "--no-backup"],
+};
 
 const name = process.argv[2] ?? "";
 const command = COMMANDS[name];
 if (!command) {
-  console.error("Use: npm run db:start, npm run db:stop, npm run db:reset or npm run db:delete");
+  console.error("Use: npm run db:start, db:stop, db:update, db:reset or db:delete");
   process.exit(1);
 }
 const docker = (...args: string[]) => spawnSync("docker", args, { encoding: "utf8" });

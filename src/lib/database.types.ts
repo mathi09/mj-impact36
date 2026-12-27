@@ -625,14 +625,14 @@ isOneToOne: false
                   ]
                 },"organisations": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"default_language": Database["public"]['Enums']["language_code"],"id": string,"is_synthetic": boolean,"location_options": (string)[],"min_group_size": number,"name": string,"participant_code_prefix": string,"retention_months": number,"slug": string,"updated_at": string
+                    "archived_at": string | null,"created_at": string,"default_language": Database["public"]['Enums']["language_code"],"id": string,"is_synthetic": boolean,"location_options": (string)[],"min_group_size": number,"name": string,"participant_code_prefix": string,"retention_months": number,"slug": string,"two_step_for": Database["public"]['Enums']["two_step_scope"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"default_language"?: Database["public"]['Enums']["language_code"],"id"?: string,"is_synthetic"?: boolean,"location_options"?: (string)[],"min_group_size"?: number,"name": string,"participant_code_prefix"?: string,"retention_months"?: number,"slug": string,"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"default_language"?: Database["public"]['Enums']["language_code"],"id"?: string,"is_synthetic"?: boolean,"location_options"?: (string)[],"min_group_size"?: number,"name": string,"participant_code_prefix"?: string,"retention_months"?: number,"slug": string,"two_step_for"?: Database["public"]['Enums']["two_step_scope"],"updated_at"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"default_language"?: Database["public"]['Enums']["language_code"],"id"?: string,"is_synthetic"?: boolean,"location_options"?: (string)[],"min_group_size"?: number,"name"?: string,"participant_code_prefix"?: string,"retention_months"?: number,"slug"?: string,"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"default_language"?: Database["public"]['Enums']["language_code"],"id"?: string,"is_synthetic"?: boolean,"location_options"?: (string)[],"min_group_size"?: number,"name"?: string,"participant_code_prefix"?: string,"retention_months"?: number,"slug"?: string,"two_step_for"?: Database["public"]['Enums']["two_step_scope"],"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1213,6 +1213,16 @@ isOneToOne: false
 "mark_attendance":
 { Args: { "p_marks": Json,"p_reason"?: string,"p_session": string }; Returns: Json
                            },
+"member_two_step":
+{ Args: { "p_org": string }; Returns: {
+              "is_on": boolean,"user_id": string
+            }[]
+                           },
+"my_sign_in":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "has_device": boolean,"platform_must": boolean,"platform_waiting": boolean,"step_done": boolean,"waiting": Json
+            }[]
+                           },
 "new_instrument_version":
 { Args: { "p_instrument": string }; Returns: string
                            },
@@ -1277,11 +1287,22 @@ isOneToOne: false
 "set_member":
 { Args: { "p_org": string,"p_role": Database["public"]['Enums']["member_role"],"p_status": Database["public"]['Enums']["member_status"],"p_user": string }; Returns: undefined
                            },
+"set_platform_two_step":
+{ Args: { "p_must": boolean }; Returns: undefined
+                           },
+"settle_attempt":
+{ Args: { "p_attempt": number,"p_right": boolean }; Returns: undefined
+                           },
 "share_report":
 { Args: { "p_report": string,"p_viewer": string }; Returns: undefined
                            },
 "stage_import":
 { Args: { "p_cohort": string,"p_file_hash": string,"p_file_name": string,"p_mapping": Json,"p_rows": Json }; Returns: string
+                           },
+"start_attempt":
+{ Args: { "p_key_hash": string,"p_kind": string }; Returns: {
+              "attempt_id": number,"wait_seconds": number
+            }[]
                            },
 "stop_sharing":
 { Args: { "p_share": string }; Returns: undefined
@@ -1297,7 +1318,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "assessment_status": "draft"|"finalised"|"superseded","attendance_status": "present"|"absent"|"excused"|"unmarked","consent_purpose": "programme_monitoring"|"future_contact"|"research_use"|"identifiable_stories"|"photographs","consent_status": "granted"|"declined"|"withdrawn","delivery_mode": "in_person"|"online","enrolment_status": "active"|"completed"|"withdrawn"|"void","export_purpose": "monitoring"|"research","follow_up_status": "open"|"in_progress"|"completed"|"cancelled","indicator_type": "currency"|"count"|"scale"|"codes","language_code": "en"|"ms","member_role": "org_admin"|"programme_manager"|"coach"|"viewer","member_status": "active"|"suspended","report_status": "draft"|"in_review"|"approved"|"revoked","responsible_party": "participant"|"coach"|"organisation","score_direction": "higher_is_better"|"lower_is_better","scoring_method": "direct"|"sum_of_items","session_format": "group"|"individual","session_kind": "training"|"coaching","session_status": "scheduled"|"delivered"|"cancelled","target_measure": "relative_gain"|"score_gain","target_operator": "more_than"|"at_least","value_source": "self_reported"|"documented","value_state": "recorded"|"missing"|"declined","version_status": "draft"|"published"|"retired","wave_kind": "baseline"|"post"|"follow_up"
+            "assessment_status": "draft"|"finalised"|"superseded","attendance_status": "present"|"absent"|"excused"|"unmarked","consent_purpose": "programme_monitoring"|"future_contact"|"research_use"|"identifiable_stories"|"photographs","consent_status": "granted"|"declined"|"withdrawn","delivery_mode": "in_person"|"online","enrolment_status": "active"|"completed"|"withdrawn"|"void","export_purpose": "monitoring"|"research","follow_up_status": "open"|"in_progress"|"completed"|"cancelled","indicator_type": "currency"|"count"|"scale"|"codes","language_code": "en"|"ms","member_role": "org_admin"|"programme_manager"|"coach"|"viewer","member_status": "active"|"suspended","report_status": "draft"|"in_review"|"approved"|"revoked","responsible_party": "participant"|"coach"|"organisation","score_direction": "higher_is_better"|"lower_is_better","scoring_method": "direct"|"sum_of_items","session_format": "group"|"individual","session_kind": "training"|"coaching","session_status": "scheduled"|"delivered"|"cancelled","target_measure": "relative_gain"|"score_gain","target_operator": "more_than"|"at_least","two_step_scope": "nobody"|"admins"|"managers"|"staff"|"everyone","value_source": "self_reported"|"documented","value_state": "recorded"|"missing"|"declined","version_status": "draft"|"published"|"retired","wave_kind": "baseline"|"post"|"follow_up"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1413,7 +1434,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "assessment_status": ["draft", "finalised", "superseded"],"attendance_status": ["present", "absent", "excused", "unmarked"],"consent_purpose": ["programme_monitoring", "future_contact", "research_use", "identifiable_stories", "photographs"],"consent_status": ["granted", "declined", "withdrawn"],"delivery_mode": ["in_person", "online"],"enrolment_status": ["active", "completed", "withdrawn", "void"],"export_purpose": ["monitoring", "research"],"follow_up_status": ["open", "in_progress", "completed", "cancelled"],"indicator_type": ["currency", "count", "scale", "codes"],"language_code": ["en", "ms"],"member_role": ["org_admin", "programme_manager", "coach", "viewer"],"member_status": ["active", "suspended"],"report_status": ["draft", "in_review", "approved", "revoked"],"responsible_party": ["participant", "coach", "organisation"],"score_direction": ["higher_is_better", "lower_is_better"],"scoring_method": ["direct", "sum_of_items"],"session_format": ["group", "individual"],"session_kind": ["training", "coaching"],"session_status": ["scheduled", "delivered", "cancelled"],"target_measure": ["relative_gain", "score_gain"],"target_operator": ["more_than", "at_least"],"value_source": ["self_reported", "documented"],"value_state": ["recorded", "missing", "declined"],"version_status": ["draft", "published", "retired"],"wave_kind": ["baseline", "post", "follow_up"]
+            "assessment_status": ["draft", "finalised", "superseded"],"attendance_status": ["present", "absent", "excused", "unmarked"],"consent_purpose": ["programme_monitoring", "future_contact", "research_use", "identifiable_stories", "photographs"],"consent_status": ["granted", "declined", "withdrawn"],"delivery_mode": ["in_person", "online"],"enrolment_status": ["active", "completed", "withdrawn", "void"],"export_purpose": ["monitoring", "research"],"follow_up_status": ["open", "in_progress", "completed", "cancelled"],"indicator_type": ["currency", "count", "scale", "codes"],"language_code": ["en", "ms"],"member_role": ["org_admin", "programme_manager", "coach", "viewer"],"member_status": ["active", "suspended"],"report_status": ["draft", "in_review", "approved", "revoked"],"responsible_party": ["participant", "coach", "organisation"],"score_direction": ["higher_is_better", "lower_is_better"],"scoring_method": ["direct", "sum_of_items"],"session_format": ["group", "individual"],"session_kind": ["training", "coaching"],"session_status": ["scheduled", "delivered", "cancelled"],"target_measure": ["relative_gain", "score_gain"],"target_operator": ["more_than", "at_least"],"two_step_scope": ["nobody", "admins", "managers", "staff", "everyone"],"value_source": ["self_reported", "documented"],"value_state": ["recorded", "missing", "declined"],"version_status": ["draft", "published", "retired"],"wave_kind": ["baseline", "post", "follow_up"]
           }
         }
 } as const
