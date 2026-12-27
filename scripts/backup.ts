@@ -2,56 +2,64 @@
  * npm run db:backup
  * npm run db:restore -- backups/<file>
  *
- * Copies the local database to a file and puts it back. The file holds names,
- * phone numbers and password hashes. It is not encrypted, so keep it on an
- * encrypted disk and treat it like the paper registration forms.
+ * Copies the database to a file and puts it back. The file holds names, phone
+ * numbers and password hashes. With BACKUP_PASSPHRASE it is encrypted. Without
+ * it, keep the file on an encrypted disk and treat it like the paper
+ * registration forms.
+ *
+ * On a server, "daily" keeps running and makes one every day, and "check" says
+ * whether the newest one is recent.
  */
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { config } from "dotenv";
+import { askSecret } from "./lib/ask";
+import { everyDay, isRecent, makeBackup, readBackup, replaceWith, summary } from "./lib/backup";
 import { confirmed } from "./lib/confirm";
+import { command } from "./lib/plain-errors";
 
-const CONTAINER = "supabase_db_mj-impact360";
-/** Sign-in sessions are left out: after a restore everyone signs in again. */
-const TABLES = ["public.*", "app.*", "auth.users", "auth.identities", "auth.mfa_factors"];
+config({ path: ".env.local", quiet: true });
 
-function inDatabase(args: string[], input?: Buffer | string): Buffer {
-  const run = spawnSync("docker", ["exec", "-i", CONTAINER, ...args], { input, maxBuffer: Infinity });
-  if (run.error) throw run.error;
-  if (run.status !== 0) {
-    const problem = run.stderr.toString().trim();
-    if (/no such container|is not running/i.test(problem)) throw new Error('The local database is not running. Run "npm run db:start", then try again.');
-    // The lines after the first one can repeat a whole row, with names in it.
-    const lines = problem.split("\n");
-    throw new Error(lines.find((line) => /error/i.test(line)) ?? lines[0]);
-  }
-  return run.stdout;
+async function restore(file: string): Promise<void> {
+  let content = readBackup(file, process.env.BACKUP_PASSPHRASE || "");
+  if (content === "locked" && process.stdin.isTTY) content = readBackup(file, await askSecret("Passphrase of this backup (it is not shown): "));
+  if (content === "locked") throw new Error("The passphrase does not fit this backup, or the file was changed.");
+  if (content.isOlder) console.log("This backup was made with an older version of the application. Its tables are brought up to date after the rows are back.");
+  console.log(`This replaces everything in the database (${summaryOrEmpty()}) with the content of ${file}.`);
+  if (!(await confirmed("restore"))) return;
+  replaceWith(content.rebuild);
+  console.log(`Restored: ${summary()}. Everyone has to sign in again.`);
+  console.log("Personal details that were removed after this backup was made are back. Remove them again (see docs/RETENTION.md).");
 }
-const psql = (sql: string, ...options: string[]) => inDatabase(["psql", "-U", "supabase_admin", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-qAt", ...options], sql).toString().trim();
-const summary = () => psql("select (select count(*) from public.organisations) || ' organisation(s), ' || (select count(*) from public.participants) || ' participant(s), ' || (select count(*) from auth.users) || ' account(s)'");
+
+/** A new server has no tables yet. */
+function summaryOrEmpty(): string {
+  try {
+    return summary();
+  } catch {
+    return "it has no tables yet";
+  }
+}
 
 const [action, file] = process.argv.slice(2);
 try {
   if (action === "backup") {
-    const dump = inDatabase(["pg_dump", "-U", "supabase_admin", "-d", "postgres", "--data-only", "--format=custom", ...TABLES.map((t) => `--table=${t}`)]);
-    mkdirSync("backups", { recursive: true, mode: 0o700 });
-    const name = `backups/mj-impact360-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.dump`;
-    writeFileSync(name, dump, { mode: 0o600, flag: "wx" });
-    console.log(`Saved ${name} (${Math.ceil(dump.length / 1024)} KB): ${summary()}.`);
-    console.log("The file is not encrypted and holds names, phone numbers and password hashes. Store a copy somewhere safe, away from this computer.");
+    const { file: name, bytes, sealed, removed } = makeBackup();
+    console.log(`Saved ${name} (${Math.ceil(bytes / 1024)} KB${sealed ? ", encrypted" : ""}): ${summary()}.`);
+    if (removed.length) console.log(`Removed ${removed.length} old backup(s).`);
+    console.log(
+      sealed
+        ? "Store a copy away from this computer, and the passphrase in another place than the copy. Without the passphrase nobody can open the file."
+        : "The file is not encrypted and holds names, phone numbers and password hashes. Store a copy somewhere safe, away from this computer. Set BACKUP_PASSPHRASE to encrypt the next one.",
+    );
   } else if (action === "restore" && file && !file.startsWith("--")) {
-    if (!existsSync(file)) throw new Error(`There is no file ${file}.`);
-    // Turned into statements first, so that a damaged file is noticed before anything is deleted.
-    const statements = inDatabase(["pg_restore", "--data-only", "--disable-triggers", "--no-owner", "--file=-"], readFileSync(file)).toString();
-    console.log(`This replaces everything in the local database (${summary()}) with the content of ${file}.`);
-    if (await confirmed("restore")) {
-      const tables = psql("select string_agg(format('%I.%I', schemaname, tablename), ', ') from pg_tables where schemaname in ('public', 'app')");
-      // One transaction: when any row does not fit, the database stays as it was.
-      psql(`truncate ${tables} restart identity cascade;\ndelete from auth.users;\n${statements}`, "--single-transaction", "-o", "/dev/null");
-      console.log(`Restored: ${summary()}. Everyone has to sign in again.`);
-      console.log("Personal details that were removed after this backup was made are back. Remove them again (see docs/RETENTION.md).");
-    }
+    await restore(file);
+  } else if (action === "daily") {
+    const clock = process.env.BACKUP_AT || "02:30";
+    console.log(`One backup every day at ${clock}, Malaysian time.`);
+    await everyDay(clock);
+  } else if (action === "check") {
+    process.exitCode = isRecent() ? 0 : 1;
   } else {
-    throw new Error("Use: npm run db:backup, or npm run db:restore -- backups/<file>");
+    throw new Error(`Use: ${command("db:backup", "backup")}, or ${command("db:restore", "restore", "backups/<file>")}`);
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

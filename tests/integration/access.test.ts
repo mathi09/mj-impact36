@@ -200,6 +200,7 @@ const calls = (db: Db): Record<string, PromiseLike<{ error: { message: string; c
   archive_organisation: db.rpc("archive_organisation", { p_org: ws.orgId, p_archived: true }),
   member_two_step: db.rpc("member_two_step", { p_org: ws.orgId }),
   set_platform_two_step: db.rpc("set_platform_two_step", { p_must: true }),
+  last_backup: db.rpc("last_backup"),
 });
 
 const allowedOf = async (db: Db): Promise<string[]> => {
@@ -320,8 +321,13 @@ describe("a platform administrator", () => {
     expect(Object.keys(seen)).toEqual(["invitations", "memberships"]);
     expect(must(await ws.platform.db.from("memberships").select("role").eq("organisation_id", ws.orgId))).toEqual([{ role: "org_admin" }]);
     expect(must(await ws.platform.db.from("invitations").select("role").eq("organisation_id", ws.orgId))).toEqual([{ role: "org_admin" }]);
-    expect((await allowedOf(other.platform.db)).map((line) => line.split(":")[0]).sort()).toEqual(["archive_organisation", "create_invitation", "set_platform_two_step"]);
-    // Two of them ran just now, so undo that. The third was refused, because this account has no second step.
+    expect((await allowedOf(other.platform.db)).map((line) => line.split(":")[0]).sort()).toEqual([
+      "archive_organisation",
+      "create_invitation",
+      "last_backup",
+      "set_platform_two_step",
+    ]);
+    // Two of them changed something just now, so undo that. The rule was refused, because this account has no second step.
     maybe(await ws.platform.db.rpc("archive_organisation", { p_org: ws.orgId, p_archived: false }));
     expect(await answer(ws.platform.db.rpc("create_invitation", { p_org: ws.orgId, p_email: `lain.${ws.tag}@ujian.example`, p_role: "coach", p_token_hash: sha256("lain") }))).toBe("42501");
   });

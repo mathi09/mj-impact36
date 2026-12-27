@@ -2,7 +2,7 @@ import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import { CheckField, DialogButton, SelectField, TextField } from "@/components/form";
 import { InviteForm } from "@/components/invite-form";
-import { Badge, EmptyState, PageHeader, Section } from "@/components/ui";
+import { Badge, EmptyState, Notice, PageHeader, Section } from "@/components/ui";
 import { must } from "@/data/client";
 import { loadPlatform } from "@/data/settings";
 import { LANGUAGES } from "@/domain/options";
@@ -20,10 +20,19 @@ import { requirePlatformAdmin } from "@/server/session";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getI18n()).t("platform.title") });
 
+/** Two days: one missed night can happen, two should be looked at. */
+const BACKUP_LATE_AFTER = 48 * 3_600_000;
+
 export default async function PlatformPage() {
   const { db } = await requirePlatformAdmin();
-  const [{ t, date, dateTime }, organisations, { platform_must: rule }] = await Promise.all([getI18n(), loadPlatform(db), db.rpc("my_sign_in").single().then(must)]);
+  const [{ t, date, dateTime }, organisations, { platform_must: rule }, [backup]] = await Promise.all([
+    getI18n(),
+    loadPlatform(db),
+    db.rpc("my_sign_in").single().then(must),
+    db.rpc("last_backup").then(must),
+  ]);
   const now = new Date().toISOString();
+  const backupIsLate = !backup || new Date(backup.made_at).getTime() < new Date(now).getTime() - BACKUP_LATE_AFTER;
   return (
     <>
       <PageHeader
@@ -131,6 +140,18 @@ export default async function PlatformPage() {
             )}
           </Section>
         ))}
+        <Section id="backups" title={t("platform.backup.title")}>
+          {backup && (
+            <p>
+              {t("platform.backup.last", { when: dateTime(backup.made_at) })} {t(backup.is_encrypted ? "platform.backup.encrypted" : "platform.backup.open")}
+            </p>
+          )}
+          {backupIsLate && (
+            <div className={backup ? "mt-3" : undefined}>
+              <Notice tone="warn">{t(backup ? "platform.backup.late" : "platform.backup.none")}</Notice>
+            </div>
+          )}
+        </Section>
         <Section id="two-step" title={t("platform.twoStep.title")}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="max-w-prose">{t(rule ? "platform.twoStep.must" : "platform.twoStep.may")}</p>

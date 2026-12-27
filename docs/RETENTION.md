@@ -13,7 +13,7 @@ Fill in this table with your institution and keep it with the programme file.
 | How often is the review done? | The list is always up to date. Once a month is enough for a pilot. | |
 | Where are the paper forms and signed consent forms, and when are they destroyed? | Not covered by the application. | |
 | Who holds downloaded files, and when are they deleted? | Settings, Data exports shows who made each file. | |
-| How long are backups kept? | Not covered by the application. See section 6. | |
+| How long are backups kept? | `BACKUP_KEEP_DAYS` in the settings of the server. See section 6. | |
 
 ⚠ VERIFY: The period must fit your obligations. Check with your data protection officer or legal office (a) whether the Personal Data Protection Act 2010 applies to your organisation and to this programme, and what it says about keeping data no longer than necessary, (b) what your research ethics approval says about storage and destruction, and (c) what the funder's agreement says about keeping records.
 
@@ -87,9 +87,11 @@ If the same participant list is imported again later, the person is added as a n
 
 ## 6. Backups
 
-A backup holds everything that was in the database when it was made, including details that were removed later. `npm run db:backup` writes such a file to the folder `backups`. The file is not encrypted.
+A backup holds everything that was in the database when it was made, including details that were removed later. On a computer with the local database, `npm run db:backup` writes such a file to the folder `backups`. On a server it happens every night.
 
-- Store backups on an encrypted disk, keep them only as long as you need them for recovery, and delete the old ones.
+- Set a passphrase (`BACKUP_PASSPHRASE`), so that the files are encrypted. A server has one from the start. Keep it in another place than the files. Without it nobody can open them, and nobody can help you.
+- Keep backups only as long as you need them for recovery. With `BACKUP_KEEP_DAYS` older files are deleted after each new backup, except the newest seven. Copies that you store elsewhere have to be deleted there.
+- Someone's details are completely gone only when the last backup that holds them is gone. If you tell a participant when their details are deleted, count that time as well.
 - Keep a removal list outside the database with participant codes and dates only.
 - After restoring a backup, open the removal list and remove the details of everyone who was removed after the backup was made.
 

@@ -6,11 +6,11 @@
  */
 import { createMailer } from "../src/lib/mailer";
 import { setting } from "./lib/local";
-import "./lib/plain-errors";
+import { command } from "./lib/plain-errors";
 
 const [to] = process.argv.slice(2);
 if (!to?.includes("@")) {
-  console.error("Use: npm run mail:test -- person@example.org");
+  console.error(`Use: ${command("mail:test", "mail-test", "person@example.org")}`);
   process.exit(1);
 }
 if (!process.env.SMTP_HOST) throw new Error("SMTP_HOST is not set, so this installation sends no email. See .env.example.");

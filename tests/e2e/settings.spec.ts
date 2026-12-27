@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { must } from "../../src/data/client";
 import { addDays, malaysianDate } from "../../src/domain/dates";
-import { PASSWORD, createWorkspace, draftReport, enrol, type Workspace } from "../helpers/workspace";
+import { PASSWORD, createWorkspace, draftReport, enrol, stored, type Workspace } from "../helpers/workspace";
 import { PHONE, accessibilityProblems, button, expectNoSidewaysScroll, go, openAs, ready, saved, signIn } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
@@ -111,6 +111,26 @@ test("a language choice and a new password last after signing out", async ({ bro
   await newcomer.waitForURL(/\/sign-in/);
   await signIn(newcomer, `baharu.${ws.tag}@ujian.example`, NEW_PASSWORD);
   await expect(newcomer.getByRole("heading", { level: 1 })).toHaveText("Hari Ini");
+});
+
+test("a platform administrator sees when the last backup was made", async () => {
+  const [before] = await stored<{ at: Date | null; encrypted: boolean | null }>("select last_backup_at as at, last_backup_encrypted as encrypted from app.platform_settings");
+  const section = platform.locator("#backups");
+  try {
+    await stored("update app.platform_settings set last_backup_at = null, last_backup_encrypted = null");
+    await go(platform, "/platform");
+    await expect(section).toContainText("No backup has been made yet.");
+    await stored("select app.record_backup(now() - interval '1 day', true)");
+    await go(platform, "/platform");
+    await expect(section).toContainText("It is encrypted.");
+    await expect(section).not.toContainText("overdue");
+    await stored("select app.record_backup(now() - interval '3 days', false)");
+    await go(platform, "/platform");
+    await expect(section).toContainText("It is not encrypted.");
+    await expect(section).toContainText("A new backup is overdue.");
+  } finally {
+    await stored("update app.platform_settings set last_backup_at = $1, last_backup_encrypted = $2", [before?.at ?? null, before?.encrypted ?? null]);
+  }
 });
 
 test("a platform administrator adds an organisation and sees no participants", async () => {

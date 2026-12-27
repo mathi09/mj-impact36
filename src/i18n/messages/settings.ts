@@ -481,6 +481,14 @@ export const en = {
     restoreFor: "Restore {name}",
     restoreBody: "The people in {name} can open it again with the roles they had.",
     restored: "{name} restored.",
+    backup: {
+      title: "Backups",
+      last: "The last backup was made on {when}.",
+      encrypted: "It is encrypted.",
+      open: "It is not encrypted.",
+      late: "A new backup is overdue. Tell the person who looks after this installation.",
+      none: "No backup has been made yet. If this computer fails, everything that was entered is lost.",
+    },
     twoStep: {
       title: "Two-step sign-in for platform administrators",
       must: "Every platform administrator has to use it. Without it, this page stays closed.",
@@ -976,6 +984,14 @@ export const ms: SameKeys<typeof en> = {
     restoreFor: "Pulihkan {name}",
     restoreBody: "Pengguna dalam {name} boleh membukanya semula dengan peranan masing-masing.",
     restored: "{name} dipulihkan.",
+    backup: {
+      title: "Salinan sandaran",
+      last: "Salinan sandaran terakhir dibuat pada {when}.",
+      encrypted: "Salinan itu disulitkan.",
+      open: "Salinan itu tidak disulitkan.",
+      late: "Salinan baharu sudah lewat. Beritahu orang yang menyelenggara sistem ini.",
+      none: "Belum ada salinan sandaran. Jika komputer ini rosak, semua data yang telah dimasukkan akan hilang.",
+    },
     twoStep: {
       title: "Log masuk dua langkah untuk pentadbir platform",
       must: "Setiap pentadbir platform wajib menggunakannya. Tanpanya, halaman ini kekal ditutup.",

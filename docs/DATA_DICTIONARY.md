@@ -992,7 +992,7 @@ Also `organisation_id`.
 Four small tables in the schema `app` are out of reach of the data interface:
 
 - `participant_counters` holds the last participant number of each organisation.
-- `platform_settings` holds the rule about two-step sign-in for platform administrators.
+- `platform_settings` holds the rule about two-step sign-in for platform administrators, when the last backup was made and whether it is encrypted.
 - `sign_in_attempts` counts wrong passwords, wrong codes and requests for a new password for one day, without the address they belong to.
 - `password_links` holds the fingerprint of each link for a new password, whom it is for, and when it ends. It is deleted after use, or when the next link is made after its end.
 

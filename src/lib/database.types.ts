@@ -1297,6 +1297,11 @@ isOneToOne: false
               "code": string,"district": string,"full_name": string,"is_enrolled": boolean,"participant_id": string,"row_id": string
             }[]
                            },
+"last_backup":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "is_encrypted": boolean,"made_at": string
+            }[]
+                           },
 "log_export":
 { Args: { "p_enrolments": (string)[],"p_file_hash": string,"p_filters": Json,"p_formula_version": string,"p_language": Database["public"]['Enums']["language_code"],"p_layout": string,"p_programme": string,"p_purpose": Database["public"]['Enums']["export_purpose"],"p_row_count": number }; Returns: string
                            },

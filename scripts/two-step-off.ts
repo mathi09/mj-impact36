@@ -9,11 +9,11 @@
 import { attemptKey } from "../src/lib/tokens";
 import { confirmed } from "./lib/confirm";
 import { setting, withDatabase } from "./lib/local";
-import "./lib/plain-errors";
+import { command } from "./lib/plain-errors";
 
 const [email] = process.argv.slice(2);
 if (!email?.includes("@")) {
-  console.error("Use: npm run user:two-step -- person@example.org");
+  console.error(`Use: ${command("user:two-step", "two-step-off", "person@example.org")}`);
   process.exit(1);
 }
 await withDatabase(async (client) => {

@@ -5,27 +5,18 @@
  * new password and signs the person out everywhere. Check who is asking before
  * you use it.
  */
-import { createInterface } from "node:readline/promises";
 import { maybe } from "../src/data/client";
 import { attemptKey } from "../src/lib/tokens";
+import { askPassword } from "./lib/ask";
 import { privileged, setting, withDatabase } from "./lib/local";
-import "./lib/plain-errors";
+import { command } from "./lib/plain-errors";
 
 const [email] = process.argv.slice(2);
 if (!email?.includes("@")) {
-  console.error("Use: npm run user:password -- person@example.org");
+  console.error(`Use: ${command("user:password", "password", "person@example.org")}`);
   process.exit(1);
 }
-let password = process.env.NEW_PASSWORD ?? "";
-if (!password) {
-  const prompt = createInterface({ input: process.stdin, output: process.stdout });
-  password = await prompt.question("New password (10 characters or more, with letters and digits): ");
-  prompt.close();
-}
-if (password.length < 10 || !/[a-z]/i.test(password) || !/\d/.test(password)) {
-  console.error("The password needs 10 characters or more, with letters and digits.");
-  process.exit(1);
-}
+const password = await askPassword("NEW_PASSWORD", "New password");
 const db = privileged();
 const { admin } = db.auth;
 for (let page = 1; ; page += 1) {
