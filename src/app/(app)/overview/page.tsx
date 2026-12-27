@@ -1,4 +1,4 @@
-import { FileText } from "lucide-react";
+import { Columns2, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import { AppLink } from "@/components/app-link";
 import { Change } from "@/components/change";
@@ -97,9 +97,16 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
         title={t("overview.title")}
         lead={`${data.programme.name}, ${t("common.fromTo", { from: date(data.programme.starts_on), to: date(data.programme.ends_on) })}`}
         actions={
-          <ButtonLink href={href("/reports/new", view.params)} tone="primary" icon={FileText}>
-            {t("overview.createReport")}
-          </ButtonLink>
+          <>
+            {options.length > 1 && (
+              <ButtonLink href="/programmes/compare" icon={Columns2}>
+                {t("compare.title")}
+              </ButtonLink>
+            )}
+            <ButtonLink href={href("/reports/new", view.params)} tone="primary" icon={FileText}>
+              {t("overview.createReport")}
+            </ButtonLink>
+          </>
         }
       />
       <FilterBar

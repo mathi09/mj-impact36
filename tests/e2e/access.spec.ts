@@ -86,6 +86,7 @@ const PLAIN: [string, Role[]][] = [
   ["/platform", ["platform"]],
   ["/overview", MANAGERS],
   ["/programmes", MANAGERS],
+  ["/programmes/compare", MANAGERS],
   ["/programmes/new", ["admin"]],
   ["/participants", STAFF],
   ["/participants/new", MANAGERS],

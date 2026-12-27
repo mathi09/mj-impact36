@@ -146,7 +146,8 @@ test("the same file again adds nothing, and replacing an answer needs a reason",
   // Enter saves. It does not start another check.
   await manager.keyboard.press("Enter");
   await saved(manager, "Saved: 1 score.");
-  await expect(manager.getByText("1 of them replaced an earlier answer", { exact: false })).toBeVisible();
+  await expect(manager.getByText("1 score. 1 of them replaced an earlier answer.")).toBeVisible();
+  await expect(manager.getByRole("table", { name: "Earlier imports" }).getByRole("row").nth(1)).toContainText("1 score, 1 of them replaced an earlier answer");
   expect(await post("betty")).toEqual([9]);
   const [reason] = await stored("select correction_reason from public.assessments where enrolment_id = $1 and total_score = 9", [people.betty.enrolmentId]);
   expect(reason).toEqual({ correction_reason: "The paper form says 9" });

@@ -13,6 +13,8 @@ import {
   COHORT_A,
   COHORT_B,
   CONFIDENCE_A,
+  EARLIER,
+  EARLIER_VALUES,
   PRACTICES_A,
   PROFIT_A,
   PROFIT_B,
@@ -410,6 +412,9 @@ export async function buildDemo(password: string): Promise<DemoResult> {
     [moveCompletion, [`${day(-3)}T16:00:00+08:00`, second]],
   ]);
 
+  step("A finished course of the year before, for the comparison");
+  await buildEarlier({ orgId, instrument: instrument.id, version, indicators, managerId: users.manager }, admin, manager, day);
+
   step("Reports: one approved and shared, one draft in Malay");
   await buildReports(orgId, programme.id, password, users);
 
@@ -481,6 +486,97 @@ async function buildReports(orgId: string, programmeId: string, password: string
   const live = await liveReport(admin, orgId, { name: organisation.name, isSynthetic: organisation.is_synthetic, minGroupSize: organisation.min_group_size }, submitted);
   await storeApproval(privileged(), report!.id, users.admin, live);
   maybe(await admin.rpc("share_report", { p_report: report!.id, p_viewer: users.funder }));
+}
+
+/** Ten people of the year before. The programme is archived, as a finished one would be. */
+async function buildEarlier(
+  org: { orgId: string; instrument: string; version: string; indicators: Record<string, string>; managerId: string },
+  admin: Db,
+  manager: Db,
+  day: (offset: number) => string,
+): Promise<void> {
+  const { orgId, version } = org;
+  const programme = must(
+    await admin
+      .from("programmes")
+      .insert({
+        organisation_id: orgId,
+        code: "KDSC",
+        name: "Kedah Digital Starter Course",
+        objectives: "A two-day course on product photographs and social media posts, held before the Kedah Digital Enterprise Pilot.",
+        location: "Kedah",
+        venue: "Pusat Komuniti Contoh, Jitra",
+        funder_name: "Tabung Komuniti Contoh",
+        starts_on: day(-430),
+        ends_on: day(-340),
+        owner_id: org.managerId,
+        target_enrolment: 10,
+        instrument_id: org.instrument,
+      })
+      .select("id")
+      .single(),
+  );
+  must(await admin.from("programme_managers").insert({ organisation_id: orgId, programme_id: programme.id, user_id: org.managerId }).select());
+  const cohort = must(
+    await manager
+      .from("cohorts")
+      .insert({ organisation_id: orgId, programme_id: programme.id, code: "KDSC-1", name: "Jitra group", venue: "Pusat Komuniti Contoh, Jitra", starts_on: day(-410), ends_on: day(-409), target_enrolment: 10 })
+      .select("id")
+      .single(),
+  );
+  const refs = await enrolAll(manager, cohort.id, EARLIER, day(-420), 301);
+  const w = await waves(manager, programme.id);
+  for (const [i, title] of ["Product photographs", "Social media posts"].entries()) {
+    const session = must(
+      await manager.rpc("create_session", {
+        p_cohort: cohort.id,
+        p_kind: "training",
+        p_title: title,
+        p_session_date: day(-410 + i),
+        p_facilitator: org.managerId,
+        p_starts_at: "09:00",
+        p_ends_at: "13:00",
+        p_venue: "Pusat Komuniti Contoh, Jitra",
+      }),
+    );
+    // The last person never came, and the ninth missed the second day.
+    await attend(manager, session, Object.fromEntries(refs.map((r, n) => [r.enrolmentId, n === 9 || (n === 8 && i === 1) ? "absent" : "present"])));
+  }
+  for (const { person, enrolmentId } of refs) {
+    if (person.pre !== null) await score(manager, enrolmentId, w.baseline!, version, day(-410), person.pre);
+    if (person.post !== null) await score(manager, enrolmentId, w.post!, version, day(-409), person.post);
+  }
+  const value = (code: string, amount: number, askedOn: string) => ({
+    indicator_id: org.indicators[code]!,
+    state: "recorded",
+    value: amount,
+    codes: null,
+    reference_month: monthStart(askedOn, -1),
+    source: "self_reported",
+    evidence_note: null,
+    asked_on: askedOn,
+  });
+  for (const [i, { sales, profit }] of EARLIER_VALUES.entries()) {
+    for (const [at, wave, askedOn] of [
+      [0, w.baseline!, day(-410)],
+      [1, w.fu30!, day(-378)],
+    ] as const) {
+      must(
+        await manager.rpc("save_outcomes", {
+          p_enrolment: refs[i]!.enrolmentId,
+          p_wave: wave,
+          p_values: [value("monthly_sales", sales[at], askedOn), value("monthly_net_profit", profit[at], askedOn)],
+        }),
+      );
+    }
+  }
+  const moveOutcomes = "update public.outcome_records set recorded_at = $1 where wave_id = $2";
+  await dateRecords([
+    [moveOutcomes, [`${day(-410)}T11:00:00+08:00`, w.baseline]],
+    [moveOutcomes, [`${day(-378)}T11:00:00+08:00`, w.fu30]],
+  ]);
+  for (const { enrolmentId } of refs) maybe(await manager.rpc("set_enrolment_status", { p_enrolment: enrolmentId, p_status: "completed", p_on: day(-340) }));
+  must(await manager.from("programmes").update({ archived_at: new Date().toISOString() }).eq("id", programme.id).select("id"));
 }
 
 async function buildOther(orgId: string, password: string, users: DemoResult["users"], day: (offset: number) => string): Promise<string> {

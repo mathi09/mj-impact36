@@ -60,7 +60,7 @@ Also done by hand:
 | Import of scores and business values | By participant code for one measurement point. Errors by row, the same file twice adds nothing, answers on record are replaced only with a reason and stay in the history. |
 | Delivery | Training and coaching sessions, attendance for a whole cohort, corrections with a reason, private notes, coaching report for each session, list of outstanding reports, "My follow-ups" |
 | Measurement | Versioned questionnaires in two languages, direct scores or totals of questions, five business measures, corrections that keep the earlier answer |
-| Results | Dashboard, lists behind every count, targets, breakdowns, coverage at each point, fixed group over time |
+| Results | Dashboard, lists behind every count, targets, breakdowns, coverage at each point, fixed group over time, programmes or years side by side |
 | Reports | Draft, review, approval, sharing, withdrawal, internal and funder copy, A4 print, small groups left out. An organisation can require a second person for the approval. |
 | Data files | For monitoring or research, two layouts, data dictionary, export history |
 | Settings | Organisation, members, notices, measures, change history, retention review with decisions to keep somebody's details longer |
@@ -70,7 +70,6 @@ Also done by hand:
 ## 4. Not built
 
 - Upload of evidence files. A text reference can be entered.
-- Comparison of several programmes or years.
 - Automatic backups. `npm run db:backup` works by hand, for the local database only.
 - Everything in [docs/ROADMAP.md](docs/ROADMAP.md).
 

@@ -148,3 +148,26 @@ export const CHALLENGES_A: [string[], string[] | null][] = [
 ];
 export const SALES_B: Amount[] = [760, 1350, 1980, 540, 1640, 0, 2700, 890, 1420, 300, "declined", "missing"];
 export const PROFIT_B: Amount[] = [180, 290, 520, -60, 430, 0, 780, 240, 350, 70, "declined", "missing"];
+
+/** A finished course of the year before, so that programmes and years can be compared. Eight matched pairs. */
+export const EARLIER: DemoPerson[] = [
+  p("Zaleha Ismail", "Kubang Pasu", "45-54", "food_beverage", "growing", 3, 6),
+  p("Norliza Harun", "Kubang Pasu", "35-44", "food_beverage", "start_up", 4, 7),
+  p("Chong Yoke Peng", "Kota Setar", "45-54", "retail", "established", 4, 6, { language: "en" }),
+  p("Puspa Arumugam", "Kubang Pasu", "25-34", "beauty_wellness", "start_up", 5, 8, { language: "en" }),
+  p("Siti Zubaidah Latif", "Kota Setar", "35-44", "fashion_textiles", "growing", 5, 7),
+  p("Rozita Manaf", "Padang Terap", "55-64", "handicraft", "established", 5, 5),
+  p("Khoo Ai Ling", "Kota Setar", "25-34", "services", "start_up", 6, 8, { language: "en" }),
+  p("Mazlina Ghani", "Kubang Pasu", "18-24", "retail", "idea", 6, 7),
+  p("Jamilah Sulaiman", "Padang Terap", "45-54", "agriculture", "growing", 4, null),
+  p("Thilagavathi Raju", "Kota Setar", "35-44", "food_beverage", "idea", null, null, { language: "en" }),
+];
+/** The first six people: sales and net profit before training, then 30 days after it. */
+export const EARLIER_VALUES: { sales: [number, number]; profit: [number, number] }[] = [
+  { sales: [900, 1100], profit: [220, 300] },
+  { sales: [1250, 1300], profit: [310, 320] },
+  { sales: [700, 850], profit: [-40, 60] },
+  { sales: [0, 200], profit: [0, 40] },
+  { sales: [1600, 1550], profit: [450, 400] },
+  { sales: [540, 700], profit: [120, 170] },
+];

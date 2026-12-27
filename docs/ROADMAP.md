@@ -95,7 +95,6 @@ Review this order after the pilot. What coaches and participants tell you should
 
 ### Smaller improvements noted during development
 
-- Comparison of several programmes or years in one report.
 - One report in both languages side by side. Today each report has one language.
 
 ## Part 2. Entrepreneurial Transformation Index: a future research project

@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Columns2, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import { AppLink } from "@/components/app-link";
 import { NoProgramme } from "@/components/no-programme";
@@ -27,11 +27,16 @@ export default async function ProgrammesPage() {
         title={t("programmes.title")}
         lead={t("programmes.lead")}
         actions={
-          session.role === "org_admin" && (
-            <ButtonLink href="/programmes/new" tone="primary" icon={Plus}>
-              {t("programmes.new")}
+          <>
+            <ButtonLink href="/programmes/compare" icon={Columns2}>
+              {t("compare.title")}
             </ButtonLink>
-          )
+            {session.role === "org_admin" && (
+              <ButtonLink href="/programmes/new" tone="primary" icon={Plus}>
+                {t("programmes.new")}
+              </ButtonLink>
+            )}
+          </>
         }
       />
       <div className="card">

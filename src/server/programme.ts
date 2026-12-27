@@ -88,6 +88,13 @@ export const programmeData = cache(async (programmeId: string): Promise<Programm
   return loadProgramme(session.db, session.active.organisationId, programmeId);
 });
 
+/** Several programmes, a few at a time, so that one page does not take every database connection. */
+export async function manyProgrammes(ids: string[]): Promise<ProgrammeData[]> {
+  const loaded: ProgrammeData[] = [];
+  for (let i = 0; i < ids.length; i += 3) loaded.push(...(await Promise.all(ids.slice(i, i + 3).map(programmeData))));
+  return loaded;
+}
+
 export interface View {
   filters: Filters;
   cohort: CohortInfo | null;

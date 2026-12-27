@@ -109,6 +109,8 @@ Running late? Skip "Who attended" and go straight from the overdue actions to th
 
 **Can the funder ask for one district?** No. A funder has no filters. An administrator decides which approved report to share.
 
+**Is it better than last year?** Choose "Programmes", then "Compare programmes". The demonstration holds a smaller, finished course of the year before: 10 enrolled, 8 matched, and a mean gain of 2.00 instead of 4.55. Say at once that this does not show which course works better, because different people attended.
+
 **What about sales?** Seven businesses have comparable monthly sales. Their median change is RM 250.00. Profit is asked separately and is never worked out from sales.
 
 ## What was left out, and why

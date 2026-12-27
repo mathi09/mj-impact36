@@ -145,7 +145,7 @@ test("a platform administrator adds an organisation and sees no participants", a
 });
 
 test("a new organisation tells its administrator on every page what comes first", async () => {
-  const pages = ["/overview", "/programmes", "/participants", "/participants/new", "/participants/import", "/sessions", "/sessions/new", "/coaching", "/assessments", "/assessments/record", "/outcomes", "/outcomes/record", "/outcomes/export", "/follow-ups/new", "/reports/new"];
+  const pages = ["/overview", "/programmes", "/programmes/compare", "/participants", "/participants/new", "/participants/import", "/sessions", "/sessions/new", "/coaching", "/assessments", "/assessments/record", "/assessments/import", "/outcomes", "/outcomes/record", "/outcomes/export", "/follow-ups/new", "/reports/new"];
   for (const path of pages) {
     await go(admin, path);
     await expect(admin.getByText("No programmes yet"), path).toBeVisible();

@@ -7,6 +7,7 @@ import { listShared, loadReport, loadShared } from "@/data/reports";
 import { toCsv } from "@/domain/csv";
 import { exportScope, exportTable } from "@/domain/export";
 import { buildFigures, type FiguresWithPeople } from "@/domain/metrics";
+import { compareOutcomes, compareScores, groupByProgramme, groupByYear } from "@/domain/metrics/across";
 import { ACCOUNTS, DEFAULT_PASSWORD } from "../../scripts/demo/data";
 import { signIn } from "../../scripts/lib/local";
 import { stored } from "../helpers/workspace";
@@ -101,6 +102,47 @@ describe("the demo figures", () => {
       [5, 10, 8],
       [6, 9, 2],
     ]);
+  });
+
+  it("are the same beside another programme and in their year, and the database agrees", async () => {
+    const programmes = must(await manager.from("programmes").select("id, code").eq("organisation_id", orgId));
+    expect(programmes.map((p) => p.code).sort()).toEqual(["KDEP", "KDSC"]);
+    const loaded = await Promise.all(programmes.map(async (p) => ({ key: p.code, facts: (await loadProgramme(manager, orgId, p.id))!.facts })));
+    const rounded = (value: number) => Math.round(value * 1e6) / 1e6;
+    const shown = (groups: ReturnType<typeof groupByYear>) => {
+      const [table, ...others] = compareScores(groups, "post");
+      expect(others).toEqual([]);
+      const sales = compareOutcomes(groups, "fu30").find((i) => i.indicator.code === "monthly_sales")!;
+      return table!.rows
+        .map(({ key, comparison: { enrolled: people, matched, results: r } }) => {
+          const { paired, results } = sales.rows.find((row) => row.key === key)!.outcome;
+          return { key, enrolled: people, matched, pre: rounded(r!.preMean), post: rounded(r!.postMean), gain: rounded(r!.gainMean), businesses: paired.numerator, sales: results!.medianChange };
+        })
+        .sort((a, b) => a.key.localeCompare(b.key));
+    };
+    const counted = (key: string) =>
+      stored(
+        `with people as (
+           select ${key} as key, e.id,
+             (select a.total_score from public.assessments a join public.programme_waves w on w.id = a.wave_id where a.enrolment_id = e.id and w.code = 'baseline' and a.status = 'finalised' and a.state = 'recorded') as a,
+             (select a.total_score from public.assessments a join public.programme_waves w on w.id = a.wave_id where a.enrolment_id = e.id and w.code = 'post' and a.status = 'finalised' and a.state = 'recorded') as b,
+             (select o.value from public.outcome_records o join public.programme_waves w on w.id = o.wave_id join public.outcome_indicators i on i.id = o.indicator_id
+               where o.enrolment_id = e.id and w.code = 'baseline' and i.code = 'monthly_sales' and o.is_current and o.state = 'recorded') as sales_before,
+             (select o.value from public.outcome_records o join public.programme_waves w on w.id = o.wave_id join public.outcome_indicators i on i.id = o.indicator_id
+               where o.enrolment_id = e.id and w.code = 'fu30' and i.code = 'monthly_sales' and o.is_current and o.state = 'recorded') as sales_after
+           from public.enrolments e join public.programmes p on p.id = e.programme_id join public.cohorts c on c.id = e.cohort_id
+           where p.organisation_id = $1 and e.status <> 'void')
+         select key, count(*)::int as enrolled, count(b - a)::int as matched,
+           round(avg(a) filter (where b is not null), 6)::float as pre, round(avg(b) filter (where a is not null), 6)::float as post, round(avg(b - a), 6)::float as gain,
+           count(sales_after - sales_before)::int as businesses, (percentile_cont(0.5) within group (order by sales_after - sales_before))::float as sales
+         from people group by key order by key`,
+        [orgId],
+      );
+    const byProgramme = shown(groupByProgramme(loaded));
+    expect(byProgramme).toEqual(await counted("p.code"));
+    expect(byProgramme[0]).toMatchObject({ key: "KDEP", enrolled, matched: SCORES.matched, pre: SCORES.pre, post: SCORES.post, gain: SCORES.gain });
+    expect(byProgramme[1]).toMatchObject({ key: "KDSC", enrolled: 10, matched: 8, pre: 4.75, post: 6.75, gain: 2, businesses: 6, sales: 155 });
+    expect(shown(groupByYear(loaded))).toEqual(await counted("to_char(c.starts_on, 'YYYY')"));
   });
 
   it("have ten matched records in each cohort of twelve", () => {

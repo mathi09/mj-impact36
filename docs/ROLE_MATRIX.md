@@ -57,7 +57,7 @@ Yes means within the person's own organisation. "Assigned" means only the assign
 | Record and correct assessments and outcomes | No | Yes | Assigned | Assigned | No |
 | Import scores and business values from a file | No | Yes | Assigned | No | No |
 | Create and publish assessment templates | No | Yes | Yes | No | No |
-| See the Overview | No | Yes | Assigned | No | No |
+| See the Overview, compare programmes and years | No | Yes | Assigned | No | No |
 | Export pseudonymised data | No | Yes | Assigned | No | No |
 | **Reports** | | | | | |
 | Draft, submit, start a new version | No | Yes | Assigned | No | No |
@@ -74,7 +74,7 @@ Yes means within the person's own organisation. "Assigned" means only the assign
 | `/invite/[token]`, `/reset/[token]` | Whoever has the link. An invitation works once and for seven days, a link for a new password once and for one hour. |
 | `/api/health` | Everybody. It says only whether the application works. |
 | `/platform` | Platform administrator |
-| `/overview`, `/programmes`, `/programmes/[id]`, `/programmes/[id]/edit`, `/participants/new`, `/participants/import`, `/participants/import/[id]`, `/participants/import/template`, `/participants/[id]/edit`, `/assessments/import`, `/assessments/import/template`, `/assessments/templates`, `/assessments/templates/[id]`, `/outcomes/export`, `/reports`, `/reports/new`, `/reports/[id]`, `/reports/[id]/edit`, `/settings`, `/settings/notices`, `/settings/measures`, `/settings/exports` | Organisation administrator, programme manager |
+| `/overview`, `/programmes`, `/programmes/compare`, `/programmes/[id]`, `/programmes/[id]/edit`, `/participants/new`, `/participants/import`, `/participants/import/[id]`, `/participants/import/template`, `/participants/[id]/edit`, `/assessments/import`, `/assessments/import/template`, `/assessments/templates`, `/assessments/templates/[id]`, `/outcomes/export`, `/reports`, `/reports/new`, `/reports/[id]`, `/reports/[id]/edit`, `/settings`, `/settings/notices`, `/settings/measures`, `/settings/exports` | Organisation administrator, programme manager |
 | `/programmes/new`, `/settings/organisation`, `/settings/members`, `/settings/measures/new`, `/settings/audit`, `/settings/audit/reading`, `/settings/retention` | Organisation administrator |
 | `/today`, `/record`, `/participants`, `/participants/[id]`, `/sessions` and its pages, `/coaching`, `/follow-ups/new`, `/follow-ups/[id]`, `/assessments`, `/assessments/record`, `/assessments/[id]`, `/outcomes`, `/outcomes/record` | Organisation administrator, programme manager, coach |
 | `/shared-reports`, `/shared-reports/[id]` | Funder |

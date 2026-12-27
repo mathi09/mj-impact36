@@ -114,6 +114,8 @@ for (const view of VIEWS) {
       "/overview",
       "/overview?by=district",
       "/programmes",
+      "/programmes/compare",
+      "/programmes/compare?by=year",
       "/programmes/new",
       `/programmes/${r.programme}`,
       `/programmes/${r.programme}/edit`,

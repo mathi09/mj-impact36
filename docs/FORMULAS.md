@@ -146,7 +146,22 @@ Expected answer: 20, 4.65, 9.20, 4.55, 18, 20.
 | An approved report differs from the dashboard | Records or permissions changed after approval. The approved copy never changes. Create a new version to use the new figures. |
 | Overdue counts differ from yesterday | They depend on today's date. Reports leave day-dependent counts out of the figures that are compared. |
 
-## 12. What the figures do not show
+## 12. Comparing programmes and years
+
+"Compare programmes" puts the figures of the Overview side by side. Each row is worked out with the definitions above.
+
+- **By programme.** A programme shows the same numbers as its Overview with all cohorts and no period.
+- **By year.** A person counts in the year in which their cohort started. The rows join all programmes shown. A cohort that runs into the next year stays in the first one.
+- **Assessments.** Programmes share a table only if somebody answered the same version of an assessment. Different versions are never put in one table, because their questions and scales can differ.
+- **Measurement points.** They are matched by kind: before training, after training, or the same number of days after it.
+- **Business values** are compared at one point for all rows. The page opens with the point that has the most comparable values. The Overview can differ, because it uses the latest follow-up with values when the chosen point has none.
+- **A dash** means that there is nothing to calculate. It never stands for zero.
+- **Somebody in two programmes** counts in each of them, also within one year.
+- **Small groups are not left out**, because only administrators and managers can open the page. A badge marks rows with fewer matched people than the smallest group your organisation shows to funders. Give funders a report instead.
+
+A higher gain does not show that one programme works better. The participants, the trainers and the time between two scores can differ.
+
+## 13. What the figures do not show
 
 A before and after comparison describes change. It does not show that the programme caused it. Without a comparison group, other explanations remain open: people who stay may differ from people who leave, repeating a test can raise scores, and sales follow seasons. The report prints this limitation by itself.
 
@@ -159,3 +174,4 @@ A before and after comparison describes change. It does not show that the progra
 | Small groups | `tests/unit/suppression.test.ts`, `tests/unit/report.test.ts` |
 | Lists hold as many people as the count that opened them | `tests/unit/selection.test.ts`, `tests/e2e/demo.spec.ts` |
 | Dashboard, SQL, export and report agree | `tests/integration/demo.test.ts` |
+| Programmes and years side by side | `tests/unit/across.test.ts`, `tests/integration/demo.test.ts`, `tests/e2e/compare.spec.ts` |
