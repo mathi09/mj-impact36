@@ -114,7 +114,7 @@ Running late? Skip "Who attended" and go straight from the overdue actions to th
 ## What was left out, and why
 
 - **Enrolment and CSV import.** Showing permissions, checks and duplicates properly takes five minutes of its own.
-- **The coach's phone screens.** Show these on a phone, signed in as `meiling@seripadi.example`. Start at "Today".
+- **The coach's phone screens.** A real phone cannot reach the application, because it answers only on this computer. Make the browser window as narrow as it goes, signed in as `meiling@seripadi.example`, and start at "Today".
 - **Approval and sharing.** They belong to the administrator, `rohana@seripadi.example`.
 - **Bahasa Melayu.** If you have ten seconds, press "Bahasa Melayu" at the top of any page and press "English" to return.
 - **Settings and the data export.** They matter to administrators and researchers, less to a general audience.
