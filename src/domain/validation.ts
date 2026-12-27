@@ -50,6 +50,9 @@ export const password = z
   .max(72, key("errors.passwordRule"))
   .refine((v) => /[a-z]/i.test(v) && /\d/.test(v), key("errors.passwordRule"));
 
+/** Six digits from an authenticator app. Most apps show them as two groups of three. */
+export const signInCode = z.preprocess((v) => (typeof v === "string" ? v.replace(/\s/g, "") : ""), z.string().regex(/^\d{6}$/, key("twoStep.codeRule")));
+
 export const projectCode = trimmed.pipe(z.string().toUpperCase().regex(/^[A-Z0-9][A-Z0-9-]{1,19}$/, key("errors.invalidCode")));
 
 export const httpsLink = optionalText(500).refine((v) => v === null || /^https:\/\/[^\s]+$/.test(v), key("errors.invalidLink"));

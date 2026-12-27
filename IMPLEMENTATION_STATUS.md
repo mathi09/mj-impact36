@@ -52,6 +52,7 @@ Also done by hand:
 | Area | Included |
 | --- | --- |
 | Access | Sign-in by invitation, five roles, several organisations for one person, language choice, new password, suspension that works at once |
+| Two-step sign-in | A code from an authenticator app after the password, up to five devices. An organisation can ask it of administrators, of staff or of everyone, and the database refuses whoever has not set it up. |
 | Programmes | Programme, cohorts, coaches, follow-up schedule, targets, archive and restore |
 | Participants | One record for each person, stable code, transfer with history, timeline, five permissions with history, removal of personal details |
 | Import | Template, column matching, errors by row, duplicates, confirmation, second check at confirmation |
@@ -66,7 +67,6 @@ Also done by hand:
 ## 4. Not built
 
 - Email. Invitation links are passed on by hand, and `npm run user:password` replaces a forgotten password.
-- Two-step sign-in.
 - A record of who read a participant's record.
 - Import of scores or business values. Only participants can be imported.
 - Upload of evidence files. A text reference can be entered.
@@ -80,7 +80,8 @@ Also done by hand:
 - **Small groups.** The protection covers each table and pairs of reports. It does not cover every combination of district, age and sector, or knowledge from outside. Totals such as "18 of 20" stay visible, as the specification asks. See [docs/FORMULAS.md](docs/FORMULAS.md), section 9.
 - **Approval.** One person can submit and approve the same report. The screen warns but does not stop it.
 - **Free text.** Names written into a group summary, a reason or a report are not found or removed automatically.
-- **Wrong passwords.** Eight for one email address within five minutes are allowed. The count is kept in the memory of one server process.
+- **Wrong passwords and codes.** Eight wrong passwords for one email address within five minutes, or five wrong codes within fifteen minutes, close the sign-in for a while. Somebody who knows an address can use this to keep its owner out for some minutes.
+- **Two-step sign-in** has no recovery codes to print. Someone who loses the phone uses a second device or asks the person who runs the installation.
 - **Business values** have a reference month and the date they were typed in, but no separate date for when the question was asked.
 - **Date boxes** use the format of the browser. The chosen date is also written out in words, such as 27 December 2026.
 - **Results are descriptive.** There are no significance tests or confidence intervals, and no statement about causes.
@@ -114,25 +115,21 @@ Also done by hand:
 
 1. Pages read data through `src/data`, always with the rights of the signed-in person and always limited to the active organisation.
 2. Every change goes through `memberAction`, `platformAction` or `personalAction` in `src/server/action.ts`. Changes that touch several tables are functions in the database.
-3. The secret key gives full access to the database. Only invitations and the approval of a report use it (`privilegedClient`). It also encrypts searched names in addresses.
+3. The secret key gives full access to the database. Only invitations, the approval of a report and the count of sign-in attempts use it (`privilegedClient`). It also encrypts searched names in addresses.
 4. Figures are calculated in `src/domain/metrics` and nowhere else. Raise `FORMULA_VERSION` when a result can change.
 5. Every text exists in both languages in `src/i18n/messages`. A test compares them.
 6. A page with a loading screen checks access in its layout (`src/server/gates.tsx`). Otherwise the answer is already sent as 200 before access is refused.
 7. Never put a name or other personal data into an address or a log.
-8. While nobody uses the application, the files in `supabase/migrations` may be edited. After that, add new files and never change old ones.
+8. Never change a published file in `supabase/migrations`. Add a new one.
 
 **After a change to the tables:**
 
 ```bash
-npm run db:reset
+npm run db:update
 ```
 
 ```bash
 npm run db:types
-```
-
-```bash
-npm run seed:demo
 ```
 
 Then describe the new columns in `docs/DATA_DICTIONARY.md`. `npm test` names the ones that are missing.
@@ -148,5 +145,5 @@ E2E_BASE_URL=http://127.0.0.1:3000 npm run test:e2e -- tests/e2e/journey.spec.ts
 1. Walk through the demonstration with one manager and one coach, and write down what they stumble over.
 2. Let a native speaker correct the Malay texts in `src/i18n/messages` and the example notices.
 3. Work through the "Must" points of the production checklist: server, HTTPS, automatic backups, security check.
-4. Add email and two-step sign-in.
+4. Add email.
 5. Choose the first item of the roadmap together with the coaches.

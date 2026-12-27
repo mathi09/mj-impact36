@@ -232,6 +232,7 @@ The list a new organisation starts with. An administrator can add a measure with
 | --- | --- |
 | Role | `org_admin`: Organisation administrator / Pentadbir organisasi<br>`programme_manager`: Programme manager / Pengurus program<br>`coach`: Coach / Pembimbing<br>`viewer`: Funder or viewer / Pemberi dana atau pembaca |
 | Access | `active`: Active / Aktif<br>`suspended`: Suspended / Digantung |
+| Who must use two-step sign-in | `nobody`: Nobody has to / Tiada sesiapa diwajibkan<br>`admins`: Organisation administrators / Pentadbir organisasi<br>`managers`: Administrators and programme managers / Pentadbir dan pengurus program<br>`staff`: Administrators, programme managers and coaches / Pentadbir, pengurus program dan pembimbing<br>`everyone`: Everyone, funders included / Semua orang, termasuk pemberi dana |
 | Language | `en`: English / English<br>`ms`: Bahasa Melayu / Bahasa Melayu |
 | Answer about a permission | `granted`: Granted / Diberi<br>`declined`: Declined / Ditolak<br>`withdrawn`: Withdrawn / Ditarik balik |
 | How the answer was given | `written`: In writing / Secara bertulis<br>`verbal`: Verbally / Secara lisan<br>`digital`: Digitally / Secara digital |
@@ -289,6 +290,7 @@ One row for each organisation, with its settings.
 | `location_options` | list | No | Districts offered in forms and accepted by the import. |
 | `min_group_size` | whole number | No | Smallest group a funder may see. 5 unless changed, from 3 to 50. |
 | `retention_months` | whole number | No | Months after the last cohort before a person comes up for retention review. 24 unless changed, from 1 to 240. |
+| `two_step_for` | code | No | Who must use two-step sign-in to open the organisation. Nobody unless changed. |
 | `is_synthetic` | yes or no | No | Yes for a workspace that holds fictional people only. Shows a banner. |
 | `archived_at` | date and time | Yes | When the organisation was archived. Nobody can work in an archived organisation. |
 
@@ -942,7 +944,7 @@ Also `organisation_id`.
 
 `current_consents` is a view on `consent_records`. It shows the latest answer for each person and purpose. A person without a row has not given permission.
 
-`participant_counters`, in the schema `app`, holds the last participant number of each organisation. The data interface cannot reach it.
+Three small tables in the schema `app` are out of reach of the data interface: `participant_counters` holds the last participant number of each organisation, `platform_settings` holds the rule about two-step sign-in for platform administrators, and `sign_in_attempts` counts wrong passwords and codes for one day, without the address they belong to.
 
 ### What is not stored
 

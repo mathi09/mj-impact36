@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { ActionForm, SelectField, SubmitButton, TextField } from "@/components/form";
+import { ActionForm, DialogButton, SelectField, SubmitButton, TextField } from "@/components/form";
 import { SwitchTo } from "@/components/switch-to";
-import { Badge, PageHeader, Section } from "@/components/ui";
+import { Badge, ButtonLink, PageHeader, Section } from "@/components/ui";
+import { malaysianDate } from "@/domain/dates";
 import { LANGUAGES } from "@/domain/options";
-import { changePassword, saveProfile } from "@/server/actions/access";
+import { changePassword, removeDevice, saveProfile } from "@/server/actions/access";
 import { getI18n } from "@/server/i18n";
 import { requireSession } from "@/server/session";
 
@@ -11,7 +12,8 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 
 export default async function AccountPage() {
   const session = await requireSession();
-  const { t } = await getI18n();
+  const { t, date } = await getI18n();
+  const { devices } = session;
   return (
     <>
       <PageHeader title={t("account.title")} lead={session.email} />
@@ -57,6 +59,41 @@ export default async function AccountPage() {
             <TextField name="repeat" type="password" label={t("auth.repeatPassword")} autoComplete="new-password" />
             <SubmitButton>{t("account.changePassword")}</SubmitButton>
           </ActionForm>
+        </Section>
+        <Section id="two-step" title={t("twoStep.title")} actions={<Badge tone={devices.length ? "good" : "neutral"}>{t(devices.length ? "twoStep.on" : "twoStep.off")}</Badge>}>
+          <p>{t("twoStep.lead")}</p>
+          {devices.length > 0 && (
+            <ul className="mt-4 divide-y divide-line border-y border-line">
+              {devices.map((device) => (
+                <li key={device.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold wrap-anywhere">{device.name}</p>
+                    <p className="text-sm text-muted">{t("twoStep.added", { date: date(malaysianDate(new Date(device.since))) })}</p>
+                  </div>
+                  <DialogButton
+                    action={removeDevice}
+                    fields={{ factor: device.id }}
+                    trigger={t("common.remove")}
+                    label={t("twoStep.removeFor", { name: device.name })}
+                    title={t("twoStep.removeFor", { name: device.name })}
+                    body={<p>{t(devices.length === 1 ? "twoStep.removeLast" : "twoStep.removeBody")}</p>}
+                    confirm={t("common.remove")}
+                    tone="secondary"
+                  >
+                    <TextField name="current" type="password" label={t("twoStep.password")} autoComplete="current-password" />
+                  </DialogButton>
+                </li>
+              ))}
+            </ul>
+          )}
+          {devices.length === 1 && <p className="mt-4 text-sm text-muted">{t("twoStep.second")}</p>}
+          {devices.length < 5 && (
+            <div className="mt-4">
+              <ButtonLink href="/two-step" tone={devices.length ? "secondary" : "primary"}>
+                {t(devices.length ? "twoStep.add" : "twoStep.setUp")}
+              </ButtonLink>
+            </div>
+          )}
         </Section>
       </div>
     </>

@@ -180,6 +180,8 @@ const calls = (db: Db): Record<string, PromiseLike<{ error: { message: string; c
   retention_calendar: db.rpc("retention_calendar", { p_org: ws.orgId }),
   anonymise_participant: db.rpc("anonymise_participant", { p_participant: a.participantId, p_reason: "x" }),
   archive_organisation: db.rpc("archive_organisation", { p_org: ws.orgId, p_archived: true }),
+  member_two_step: db.rpc("member_two_step", { p_org: ws.orgId }),
+  set_platform_two_step: db.rpc("set_platform_two_step", { p_must: true }),
 });
 
 const allowedOf = async (db: Db): Promise<string[]> => {
@@ -300,8 +302,8 @@ describe("a platform administrator", () => {
     expect(Object.keys(seen)).toEqual(["invitations", "memberships"]);
     expect(must(await ws.platform.db.from("memberships").select("role").eq("organisation_id", ws.orgId))).toEqual([{ role: "org_admin" }]);
     expect(must(await ws.platform.db.from("invitations").select("role").eq("organisation_id", ws.orgId))).toEqual([{ role: "org_admin" }]);
-    expect(await allowedOf(other.platform.db).then((x) => x.filter((line) => !line.startsWith("archive_organisation") && !line.startsWith("create_invitation")))).toEqual([]);
-    // The two that are allowed ran just now. Undo them.
+    expect((await allowedOf(other.platform.db)).map((line) => line.split(":")[0]).sort()).toEqual(["archive_organisation", "create_invitation", "set_platform_two_step"]);
+    // Two of them ran just now, so undo that. The third was refused, because this account has no second step.
     maybe(await ws.platform.db.rpc("archive_organisation", { p_org: ws.orgId, p_archived: false }));
     expect(await answer(ws.platform.db.rpc("create_invitation", { p_org: ws.orgId, p_email: `lain.${ws.tag}@ujian.example`, p_role: "coach", p_token_hash: sha256("lain") }))).toBe("42501");
   });

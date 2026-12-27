@@ -6,38 +6,86 @@ import { z } from "zod";
 import { acceptWithNewAccount } from "@/data/accounts";
 import { DataError, maybe, must } from "@/data/client";
 import { LANGUAGES } from "@/domain/options";
-import { email, oneOf, password, text, uuid } from "@/domain/validation";
+import { email, oneOf, password, signInCode, text, uuid } from "@/domain/validation";
 import { sha256 } from "@/lib/tokens";
-import { invalid, personalAction, readForm, toFailure, UserError, type ActionResult } from "../action";
+import { invalid, personalAction, readForm, report, toFailure, UserError, type ActionResult } from "../action";
+import { limited, waitingTime } from "../attempts";
 import { LANGUAGE_COOKIE, ORG_COOKIE, preferenceCookieOptions, PROGRAMME_COOKIE } from "../cookies";
 import { getI18n } from "../i18n";
 import { findInvitation } from "../invitations";
-import { getSession } from "../session";
+import { getSession, getSignIn } from "../session";
 import { privilegedClient, requestClient } from "../supabase";
-import { clearFailures, isThrottled, recordFailure } from "../throttle";
+import { confirmPassword, startDevice, tryCode } from "../two-step";
 
 export async function signIn(form: FormData): Promise<ActionResult> {
   const i18n = await getI18n();
   const parsed = z.object({ email, password: z.string().min(1, "errors.required") }).safeParse(readForm(form));
   if (!parsed.success) return invalid(parsed.error, i18n);
-  const key = sha256(parsed.data.email);
-  if (isThrottled(key)) return { ok: false, formError: i18n.t("auth.tooMany") };
+  try {
+    const db = await requestClient();
+    const result = await limited("password", parsed.data.email, async () => {
+      const { data, error } = await db.auth.signInWithPassword(parsed.data);
+      if (!error) return { verdict: "right" as const, userId: data.user.id };
+      return { verdict: error.status && error.status < 500 && error.status !== 429 ? ("wrong" as const) : ("unknown" as const) };
+    });
+    if (result.verdict === "wait") return { ok: false, formError: i18n.t("auth.tooMany", { time: waitingTime(result.seconds, i18n) }) };
+    if (result.verdict !== "right") return { ok: false, formError: i18n.t(result.verdict === "wrong" ? "auth.wrong" : "auth.unavailable") };
 
-  const db = await requestClient();
-  const { data, error } = await db.auth.signInWithPassword(parsed.data);
-  if (error) {
-    if (error.status === 429) return { ok: false, formError: i18n.t("auth.tooMany") };
-    if (!error.status || error.status >= 500) return { ok: false, formError: i18n.t("auth.unavailable") };
-    recordFailure(key);
-    return { ok: false, formError: i18n.t("auth.wrong") };
+    const store = await cookies();
+    const profile = await db.from("profiles").select("preferred_language").eq("user_id", result.userId).maybeSingle();
+    if (profile.data) store.set(LANGUAGE_COOKIE, profile.data.preferred_language, preferenceCookieOptions());
+    store.delete(PROGRAMME_COOKIE);
+    // The start page asks for the code when this person uses two-step sign-in.
+    return { ok: true, redirectTo: "/" };
+  } catch (error) {
+    report("sign-in", error);
+    return { ok: false, formError: i18n.t("auth.unavailable") };
   }
-  clearFailures(key);
-  const store = await cookies();
-  const profile = await db.from("profiles").select("preferred_language").eq("user_id", data.user.id).maybeSingle();
-  if (profile.data) store.set(LANGUAGE_COOKIE, profile.data.preferred_language, preferenceCookieOptions());
-  store.delete(PROGRAMME_COOKIE);
-  return { ok: true, redirectTo: "/" };
 }
+
+/** The second step: six digits from the app on the person's phone. */
+export async function enterCode(form: FormData): Promise<ActionResult> {
+  const i18n = await getI18n();
+  const parsed = z.object({ code: signInCode }).safeParse(readForm(form));
+  if (!parsed.success) return invalid(parsed.error, i18n);
+  try {
+    const waiting = await getSignIn();
+    if (waiting.state === "none") return { ok: false, formError: i18n.t("errors.signedOut") };
+    if (waiting.state === "code") {
+      const result = await limited("code", waiting.userId, () => tryCode(waiting.db, waiting.devices, parsed.data.code));
+      if (result.verdict === "wait") return { ok: false, formError: i18n.t("twoStep.tooMany", { time: waitingTime(result.seconds, i18n) }) };
+      if (result.verdict === "unknown") return { ok: false, formError: i18n.t("auth.unavailable") };
+      if (result.verdict === "wrong") return { ok: false, fieldErrors: { code: i18n.t("twoStep.codeWrong") }, formError: i18n.t("twoStep.codeNotAccepted") };
+    }
+    return { ok: true, redirectTo: "/" };
+  } catch (error) {
+    report("sign-in.code", error);
+    return { ok: false, formError: i18n.t("auth.unavailable") };
+  }
+}
+
+export const startTwoStep = personalAction("two-step.start", z.object({ name: text(40), current: z.string().min(1, "errors.required") }), async (input, session, i18n) => {
+  await confirmPassword(session, input.current, i18n);
+  return { data: await startDevice(session.db, input.name) };
+});
+
+export const confirmTwoStep = personalAction("two-step.confirm", z.object({ factor: uuid, code: signInCode }), async (input, session) => {
+  const { verdict } = await tryCode(session.db, [{ id: input.factor }], input.code);
+  if (verdict === "unknown") throw new UserError("twoStep.startAgain");
+  if (verdict === "wrong") throw new UserError("twoStep.codeWrong", "code");
+  const [first] = session.waiting.organisations;
+  if (first) (await cookies()).set(ORG_COOKIE, first.id, preferenceCookieOptions());
+  return { message: "twoStep.isOn", redirectTo: first || session.waiting.platform ? "/" : "/account" };
+});
+
+export const removeDevice = personalAction("two-step.remove", z.object({ factor: uuid, current: z.string().min(1, "errors.required") }), async (input, session, i18n) => {
+  await confirmPassword(session, input.current, i18n);
+  const { error } = await session.db.auth.mfa.unenroll({ factorId: input.factor });
+  if (error) throw new DataError(error.code ?? "auth", error.code ?? "auth");
+  // Without a device left, this session goes back to one step at once and not when it is next renewed.
+  await session.db.auth.refreshSession();
+  return { message: "twoStep.deviceRemoved" };
+});
 
 export async function signOut(): Promise<void> {
   const db = await requestClient();
@@ -127,16 +175,11 @@ export const changePassword = personalAction(
   z
     .object({ current: z.string().min(1, "errors.required"), password, repeat: z.string() })
     .refine((v) => v.password === v.repeat, { path: ["repeat"], message: "auth.passwordsDiffer" }),
-  async (input, session) => {
-    const key = sha256(session.email);
-    if (isThrottled(key)) throw new UserError("auth.tooMany");
-    const check = await session.db.auth.signInWithPassword({ email: session.email, password: input.current });
-    if (check.error) {
-      recordFailure(key);
-      throw new UserError("account.wrongPassword", "current");
-    }
+  async (input, session, i18n) => {
+    await confirmPassword(session, input.current, i18n);
+    // Every other session of this person ends with the change.
     const { error } = await session.db.auth.updateUser({ password: input.password });
-    if (error) throw new UserError("errors.passwordRule", "password");
+    if (error) throw new UserError(error.code === "same_password" ? "account.samePassword" : "errors.passwordRule", "password");
     return { message: "account.passwordChanged" };
   },
 );

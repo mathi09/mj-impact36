@@ -111,6 +111,7 @@ This empties the local database and adds the demonstration again. It asks first,
 | `npm run dev` | Starts the application for local use |
 | `npm run build`, then `npm start` | Builds and starts the faster production version |
 | `npm run db:start`, `npm run db:stop` | Starts and stops the local database |
+| `npm run db:update` | Adds the tables and rules of a newer version. Your data stays. |
 | `npm run db:reset` | Deletes all data and builds the tables again. Asks first. |
 | `npm run db:delete` | Removes the local database from this computer. Asks first. |
 | `npm run db:backup` | Saves the local database to the folder `backups` |
@@ -121,6 +122,7 @@ This empties the local database and adds the demonstration again. It asks first,
 | `npm run demo:reset` | Empties the database and adds the demonstration again |
 | `npm run platform:admin -- person@example.org "Full Name"` | Creates a platform administrator |
 | `npm run user:password -- person@example.org` | Sets a new password for someone who forgot it |
+| `npm run user:two-step -- person@example.org` | Switches off two-step sign-in for someone who lost the phone. Asks first. |
 
 ## Tests
 
@@ -160,11 +162,12 @@ For anything other than a trial with invented data, read the [checklist before r
 | "Docker is not running" | Start Docker and wait until it is ready. |
 | "The sign-in service cannot be reached" | The database is not running. Run `npm run db:start`. |
 | "Missing or invalid settings" | Run `npm run env:local`, then start the application again. |
-| "Too many attempts" | Wait five minutes. |
+| "Too many attempts" | Wait as long as the message says. |
 | The database does not start because a port is in use | Another Supabase project is probably running. Stop it, or change the ports in `supabase/config.jsonc` and run `npm run env:local` again. |
 | The application starts on another port than 3000 | Another program uses port 3000. Stop that program. Invitation links always use the address in `APP_URL`. |
 | Everything in the demonstration is overdue | Run `npm run demo:reset`. |
 | A user forgot the password | Run `npm run user:password -- person@example.org`. |
+| A user lost the phone with the sign-in code | Make sure that you are speaking with the right person, then run `npm run user:two-step -- person@example.org`. |
 
 ## How it is built
 

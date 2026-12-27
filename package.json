@@ -24,7 +24,8 @@
     "seed:demo": "tsx scripts/seed-demo.ts",
     "demo:reset": "tsx scripts/reset-demo.ts",
     "platform:admin": "tsx scripts/platform-admin.ts",
-    "user:password": "tsx scripts/set-password.ts"
+    "user:password": "tsx scripts/set-password.ts",
+    "user:two-step": "tsx scripts/two-step-off.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

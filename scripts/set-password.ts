@@ -2,10 +2,12 @@
  * npm run user:password -- person@example.org
  *
  * For an installation without an email service: sets a new password for someone
- * who cannot sign in. Check who is asking before you use it.
+ * who cannot sign in, and signs the person out everywhere. Check who is asking
+ * before you use it.
  */
 import { createInterface } from "node:readline/promises";
-import { privileged } from "./lib/local";
+import { attemptKey } from "../src/lib/tokens";
+import { privileged, setting, withDatabase } from "./lib/local";
 import "./lib/plain-errors";
 
 const [email] = process.argv.slice(2);
@@ -31,6 +33,9 @@ for (let page = 1; ; page += 1) {
   if (user) {
     const result = await admin.updateUserById(user.id, { password });
     if (result.error) throw new Error(`Could not change the password: ${result.error.code ?? result.error.message}`);
+    // Earlier wrong passwords no longer count.
+    const key = attemptKey("password", email.toLowerCase(), setting("SUPABASE_SECRET_KEY"));
+    await withDatabase((client) => client.query("delete from app.sign_in_attempts where kind = 'password' and key_hash = $1", [key]));
     console.log(`New password set for ${email}.`);
     break;
   }

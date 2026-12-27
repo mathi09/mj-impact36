@@ -3,9 +3,17 @@ import type { Metadata } from "next";
 import { CheckField, DialogButton, SelectField, TextField } from "@/components/form";
 import { InviteForm } from "@/components/invite-form";
 import { Badge, EmptyState, PageHeader, Section } from "@/components/ui";
+import { must } from "@/data/client";
 import { loadPlatform } from "@/data/settings";
 import { LANGUAGES } from "@/domain/options";
-import { archiveOrganisation, createOrganisation, inviteAdministrator, revokeAdministratorInvitation, setAdministrator } from "@/server/actions/platform";
+import {
+  archiveOrganisation,
+  createOrganisation,
+  inviteAdministrator,
+  revokeAdministratorInvitation,
+  setAdministrator,
+  setPlatformTwoStep,
+} from "@/server/actions/platform";
 import { getI18n } from "@/server/i18n";
 import { requirePlatformAdmin } from "@/server/session";
 
@@ -13,7 +21,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 
 export default async function PlatformPage() {
   const { db } = await requirePlatformAdmin();
-  const [{ t, date, dateTime }, organisations] = await Promise.all([getI18n(), loadPlatform(db)]);
+  const [{ t, date, dateTime }, organisations, { platform_must: rule }] = await Promise.all([getI18n(), loadPlatform(db), db.rpc("my_sign_in").single().then(must)]);
   const now = new Date().toISOString();
   return (
     <>
@@ -122,6 +130,19 @@ export default async function PlatformPage() {
             )}
           </Section>
         ))}
+        <Section id="two-step" title={t("platform.twoStep.title")}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-prose">{t(rule ? "platform.twoStep.must" : "platform.twoStep.may")}</p>
+            <DialogButton
+              action={setPlatformTwoStep}
+              fields={{ must: rule ? "no" : "yes" }}
+              trigger={t(rule ? "platform.twoStep.stop" : "platform.twoStep.make")}
+              title={t(rule ? "platform.twoStep.stop" : "platform.twoStep.make")}
+              body={<p>{t(rule ? "platform.twoStep.stopBody" : "platform.twoStep.makeBody")}</p>}
+              confirm={t(rule ? "platform.twoStep.stop" : "platform.twoStep.make")}
+            />
+          </div>
+        </Section>
       </div>
     </>
   );

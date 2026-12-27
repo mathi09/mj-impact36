@@ -14,10 +14,9 @@ These parts are not built. Decide for each one whether you can start without it.
 | --- | --- | --- |
 | Access from other devices | The application answers only on the computer it runs on. A coach's phone can reach it only after it is installed on a server (section 4). | Must, for field work |
 | Email | Invitation links are copied and passed on by hand. A forgotten password is replaced by the person who runs the server. | Recommended |
-| Two-step sign-in | A password is enough to sign in. | Recommended for administrators, or Must if your institution requires it |
 | Record of who looked at a participant | The change history covers changes, approvals and data files. It does not cover reading. | Only if your institution requires it |
 | Automatic backups | `npm run db:backup` copies the local database by hand. | Must |
-| Monitoring | Nobody is told when the application stops working. | Recommended |
+| Monitoring | The application answers at `/api/health` whether it works, but nothing sends you a message. | Recommended |
 | Participants under 18 | There is no consent by a parent or guardian. Age bands start at 18. | Do not enrol anyone under 18 |
 
 ## 2. Responsibility and approval
@@ -53,7 +52,8 @@ These steps were not tested, because this pilot ran only on a local computer.
 - [ ] **Must. Set the four required values** from `.env.example` on the server: `APP_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`. Leave out `DATABASE_URL` and `ALLOW_DEMO_SEED`. *Technical lead.*
 - [ ] **Must. Protect `SUPABASE_SECRET_KEY`.** Whoever has it can read everything. Keep it in a password manager, never in email or chat, and replace it when someone who knew it leaves. *Technical lead.*
 - [ ] Limit the database address to the application's server. *Technical lead.*
-- [ ] If more than one server process runs, build a shared limit for wrong passwords. The one in the application (8 wrong passwords for one email address within five minutes) counts in the memory of one process and starts again after a restart. *Developer.*
+- [ ] If the server stands behind a proxy of your own, set `CLIENT_ADDRESS_HEADER` to the header in which that proxy writes the visitor's address. Wrong passwords are then also counted for each address, not only for each account. *Technical lead.*
+- [ ] Let a program open `/api/health` every few minutes. It answers 200 while the application, the database and the sign-in service work, and 503 otherwise. *Technical lead. Done when somebody is told after you stop the database for a test.*
 - [ ] Keep invitation addresses (`/invite/...`) out of the server's access log. A link works once and for seven days. *Technical lead.*
 - [ ] Decide how long server logs are kept. The application writes error codes only, but a web server usually records IP addresses. *Technical lead.*
 - [ ] Set a monthly date for updates: `npm audit`, `npm update`, then all tests. *Technical lead.*
@@ -76,6 +76,8 @@ For the local installation, `npm run db:backup` writes one file and `npm run db:
 - [ ] **Must. One account for each person.** Shared accounts make the change history worthless. *Organisation administrator.*
 - [ ] **Must. At least two organisation administrators**, so that one absence does not stop approvals or removals. *Institution.*
 - [ ] **Must. Decide who may approve a report.** The application warns when the same person submitted and approves it, but allows it. If you need a second person, write that rule down. *Institution.*
+- [ ] **Must. Decide who has to use two-step sign-in** (Settings, Organisation). Start with the administrators, and with the platform administrators at the bottom of the page Organisations. *Institution. Done when People and access shows "On" for each of them.*
+- [ ] Ask everyone with two-step sign-in to add a second device, and decide who may switch it off for a lost phone. That person must check who is asking. *Institution.*
 - [ ] **Must. Suspend accounts on the day someone leaves** (Settings, People and access). *Organisation administrator.*
 - [ ] Review the list of members every three months, and the list of platform administrators every year. *Organisation administrator, platform administrator.*
 - [ ] Phones: screen lock on, no shared phones, sign out after use. *Coach.*
@@ -100,7 +102,7 @@ A platform administrator cannot open participant records in the application. Any
   1. **Stop the access.** Suspend the member, stop sharing the report, or switch the application off.
   2. **Find out what was affected.** Settings, Change history shows what was changed. Settings, Data exports shows which files were made and for how many people. Reading is not recorded.
   3. **Tell the responsible person** in your institution the same day.
-  4. **Replace what was exposed:** passwords with `npm run user:password`, and the secret key if it could have been seen. After a new key, an old link to a search result opens the full list.
+  4. **Replace what was exposed:** passwords with `npm run user:password`, a lost phone with `npm run user:two-step`, and the secret key if it could have been seen. After a new key, an old link to a search result opens the full list.
   5. **Write down** what happened, when, and what you did.
   - ⚠ VERIFY: whether and how quickly you must inform the authorities, the participants and the funder.
 

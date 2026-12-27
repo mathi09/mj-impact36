@@ -3,12 +3,11 @@
  * application builds one. Nothing here touches the demonstration.
  */
 import { randomBytes } from "node:crypto";
-import pg from "pg";
 import { maybe, must, type Db } from "../../src/data/client";
 import { liveReport, loadReport, storeApproval } from "../../src/data/reports";
 import { addDays, malaysianDate } from "../../src/domain/dates";
 import type { Role } from "../../src/domain/options";
-import { addMember, assertDisposable, createPlatformAdmin, privileged, setting, signIn } from "../../scripts/lib/local";
+import { addMember, assertDisposable, createPlatformAdmin, privileged, signIn, withDatabase } from "../../scripts/lib/local";
 
 export const PASSWORD = "Ujian-Tempatan-360";
 const DOMAIN = "ujian.example";
@@ -157,13 +156,7 @@ export async function answer(query: PromiseLike<{ error: { message: string; code
 /** Runs a query as the owner of the database, past every access rule, to see what is really stored. */
 export async function stored<Row extends Record<string, unknown>>(query: string, values: unknown[] = []): Promise<Row[]> {
   assertDisposable();
-  const client = new pg.Client({ connectionString: setting("DATABASE_URL") });
-  await client.connect();
-  try {
-    return (await client.query<Row>(query, values)).rows;
-  } finally {
-    await client.end();
-  }
+  return withDatabase(async (client) => (await client.query<Row>(query, values)).rows);
 }
 
 export async function draftReport(ws: Workspace, more: { cohortId?: string; title?: string } = {}): Promise<string> {
@@ -198,9 +191,7 @@ export async function approve(ws: Workspace, reportId: string): Promise<void> {
 /** Removes everything the tests made: organisations with an "ujian-" address and accounts at the test domain. */
 export async function removeTestWorkspaces(): Promise<void> {
   assertDisposable();
-  const client = new pg.Client({ connectionString: setting("DATABASE_URL") });
-  await client.connect();
-  try {
+  await withDatabase(async (client) => {
     await client.query("begin");
     // The history is append only and guarded by triggers. Only the database owner can switch them off, for this transaction.
     await client.query("set local session_replication_role = replica");
@@ -216,13 +207,10 @@ export async function removeTestWorkspaces(): Promise<void> {
     await client.query("delete from public.organisations where slug like 'ujian-%' and is_synthetic");
     await client.query(`delete from public.platform_admins where user_id in ${users}`);
     await client.query(`delete from public.profiles where user_id in ${users}`);
-    for (const table of ["sessions", "identities", "one_time_tokens", "mfa_factors"]) await client.query(`delete from auth.${table} where user_id in ${users}`);
+    await client.query("delete from app.sign_in_attempts");
+    // Back to normal: sessions, devices and the rest go together with their account.
+    await client.query("set local session_replication_role = origin");
     await client.query(`delete from auth.users where email like '%@${DOMAIN}'`);
     await client.query("commit");
-  } catch (error) {
-    await client.query("rollback").catch(() => {});
-    throw error;
-  } finally {
-    await client.end();
-  }
+  });
 }

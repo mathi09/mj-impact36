@@ -3,12 +3,12 @@ import { redirect } from "next/navigation";
 import { PublicFrame } from "@/components/public-frame";
 import { SignInForm } from "@/components/sign-in-form";
 import { getI18n } from "@/server/i18n";
-import { getSession } from "@/server/session";
+import { getSignIn } from "@/server/session";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getI18n()).t("auth.signInTitle") });
 
 export default async function SignInPage() {
-  if (await getSession()) redirect("/");
+  if ((await getSignIn()).state !== "none") redirect("/");
   const { t } = await getI18n();
   return (
     <PublicFrame>

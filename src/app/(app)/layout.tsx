@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
+import { AppLink } from "@/components/app-link";
 import { Brand } from "@/components/brand";
 import { NavLink } from "@/components/nav-link";
 import { LanguageSwitch, OrganisationSwitch, SignOutButton } from "@/components/preferences";
 import { getI18n } from "@/server/i18n";
 import { navigation } from "@/server/navigation";
-import { requireSession } from "@/server/session";
+import { mustSetUpTwoStep, requireSession } from "@/server/session";
+import { closedNames } from "@/server/two-step";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
@@ -53,6 +55,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </header>
         {session.active?.isSynthetic && (
           <p className="no-print border-b border-warn-line bg-warn-wash px-4 py-1.5 text-sm font-semibold text-warn sm:px-6">{t("app.synthetic")}</p>
+        )}
+        {mustSetUpTwoStep(session) && (
+          <p className="no-print border-b border-warn-line bg-warn-wash px-4 py-1.5 text-sm font-semibold text-warn sm:px-6">
+            {t("twoStep.waiting", { names: closedNames(session, i18n) })}{" "}
+            <AppLink href="/two-step" className="link">
+              {t("twoStep.setUp")}
+            </AppLink>
+          </p>
         )}
         <main id="main" tabIndex={-1} className="print-plain mx-auto max-w-7xl px-4 pt-5 pb-28 outline-none sm:px-6 lg:pb-12">
           {children}

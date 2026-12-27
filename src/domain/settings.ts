@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { MessageKey } from "@/i18n";
-import { INDICATOR_TYPES, LANGUAGES } from "./options";
+import { INDICATOR_TYPES, LANGUAGES, TWO_STEP_SCOPES } from "./options";
 import { checked, oneOf, optionalText, parseNumber, text } from "./validation";
 
 const key = (message: MessageKey) => message;
@@ -19,6 +19,7 @@ export const organisationInput = z.object({
     .pipe(z.array(z.string().max(80, key("settings.locationsRule"))).min(1, key("settings.locationsRule")).max(200, key("settings.locationsRule"))),
   min_group_size: wholeNumber(3, 50, key("settings.minGroupRule")),
   retention_months: wholeNumber(1, 240, key("settings.retentionRule")),
+  two_step_for: oneOf(TWO_STEP_SCOPES),
 });
 
 export const noticeInput = { body_en: longText, body_ms: longText };

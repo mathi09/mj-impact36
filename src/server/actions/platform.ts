@@ -62,3 +62,8 @@ export const setAdministrator = platformAction(
     return { message: "members.changed", values: { name: input.name } };
   },
 );
+
+export const setPlatformTwoStep = platformAction("platform.two-step", z.object({ must: oneOf(["yes", "no"]) }), async ({ must: rule }, { db }) => {
+  maybe(await db.rpc("set_platform_two_step", { p_must: rule === "yes" }));
+  return { message: rule === "yes" ? "platform.twoStep.made" : "platform.twoStep.stopped" };
+});

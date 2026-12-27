@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ActionForm, SelectField, SubmitButton, TextAreaField, TextField } from "@/components/form";
 import { PageHeader, Section } from "@/components/ui";
 import { loadOrganisation } from "@/data/settings";
-import { LANGUAGES } from "@/domain/options";
+import { LANGUAGES, TWO_STEP_SCOPES } from "@/domain/options";
 import { saveOrganisation } from "@/server/actions/settings";
 import { getI18n } from "@/server/i18n";
 import { requireAdmin } from "@/server/session";
@@ -35,6 +35,13 @@ export default async function OrganisationPage() {
           <TextAreaField name="location_options" label={t("settings.locations")} hint={t("settings.locationsHint")} defaultValue={organisation.location_options.join("\n")} rows={8} />
           <TextField name="min_group_size" label={t("settings.minGroup")} hint={t("settings.minGroupHint")} defaultValue={String(organisation.min_group_size)} inputMode="numeric" />
           <TextField name="retention_months" label={t("settings.retention")} hint={t("settings.retentionHint")} defaultValue={String(organisation.retention_months)} inputMode="numeric" />
+          <SelectField
+            name="two_step_for"
+            label={t("settings.twoStep")}
+            hint={t("settings.twoStepHint")}
+            defaultValue={organisation.two_step_for}
+            options={TWO_STEP_SCOPES.map((s) => ({ value: s, label: t(`options.twoStep.${s}`) }))}
+          />
           <SubmitButton>{t("common.save")}</SubmitButton>
         </ActionForm>
       </Section>

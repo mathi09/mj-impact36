@@ -1,10 +1,9 @@
 "use client";
 
-import { Copy } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { CopyField } from "./copy-field";
 import { ActionForm, ChoiceField, SubmitButton, TextField, type FormAction } from "./form";
 import { useI18n } from "./i18n-provider";
-import { useToast } from "./toaster";
 
 interface Invitation {
   email: string;
@@ -48,29 +47,11 @@ export function InviteForm({
 
 function InvitationLink({ email, link }: Invitation) {
   const { t } = useI18n();
-  const toast = useToast();
-  const field = useRef<HTMLInputElement>(null);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      toast(t("members.copied"));
-    } catch {
-      // Browsers allow copying only on a secure address.
-      field.current?.select();
-      toast(t("members.copyManually"));
-    }
-  };
   return (
     <div className="rounded-md border border-line bg-wash p-4">
       <h3 className="font-bold">{t("members.linkTitle", { email })}</h3>
-      <p className="mt-1 text-sm text-muted">{t("members.linkBody")}</p>
-      <div className="mt-3 flex flex-wrap gap-3">
-        <input ref={field} readOnly value={link} aria-label={t("members.link")} data-testid="invitation-link" className="input min-w-0 flex-1 basis-56 font-mono text-sm" onFocus={(event) => event.target.select()} />
-        <button type="button" className="btn btn-primary" onClick={copy}>
-          <Copy aria-hidden className="size-4" />
-          {t("members.copy")}
-        </button>
-      </div>
+      <p className="mt-1 mb-3 text-sm text-muted">{t("members.linkBody")}</p>
+      <CopyField value={link} label={t("members.link")} button={t("members.copy")} done={t("members.copied")} tone="primary" testId="invitation-link" />
     </div>
   );
 }

@@ -54,6 +54,7 @@ export default async function MembersPage() {
                 },
               },
               { label: t("members.since"), cell: (m) => date(m.since), nowrap: true },
+              { label: t("twoStep.title"), cell: (m) => <Badge tone={m.twoStep ? "good" : "neutral"}>{t(m.twoStep ? "twoStep.on" : "twoStep.off")}</Badge> },
               { label: t("members.status"), cell: (m) => <Badge tone={m.status === "active" ? "good" : "danger"}>{t(`options.memberStatus.${m.status}`)}</Badge> },
               {
                 label: t("members.change"),
@@ -80,6 +81,7 @@ export default async function MembersPage() {
               },
             ]}
           />
+          <p className="max-w-prose px-4 py-3 text-sm text-muted sm:px-5">{t("members.lostPhone")}</p>
         </Section>
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <Section title={t("members.invite")}>

@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { forbidden, redirect } from "next/navigation";
 import { cache } from "react";
+import { z } from "zod";
 import { must, type Db } from "@/data/client";
 import type { Language, Role } from "@/domain/options";
 import { ORG_COOKIE } from "./cookies";
@@ -16,6 +17,13 @@ export interface Membership {
   defaultLanguage: Language;
 }
 
+/** A phone or tablet with an app that shows the codes for two-step sign-in. */
+export interface Device {
+  id: string;
+  name: string;
+  since: string;
+}
+
 export interface Session {
   db: Db;
   userId: string;
@@ -25,7 +33,16 @@ export interface Session {
   isPlatformAdmin: boolean;
   memberships: Membership[];
   active: Membership | null;
+  devices: Device[];
+  /** What stays closed until this person has set up two-step sign-in. */
+  waiting: { organisations: { id: string; name: string }[]; platform: boolean };
 }
+
+export type SignIn =
+  | { state: "none" }
+  /** The password was right and the code is still missing. The database shows this person nothing yet. */
+  | { state: "code"; db: Db; userId: string; email: string; devices: Device[] }
+  | { state: "ready"; session: Session };
 
 /** Session with an active organisation. Every query still states that organisation. */
 export interface MemberSession extends Session {
@@ -34,16 +51,23 @@ export interface MemberSession extends Session {
   role: Role;
 }
 
+const waitingList = z.array(z.object({ id: z.string(), name: z.string() }));
 const ROLE_ORDER: Role[] = ["org_admin", "programme_manager", "coach", "viewer"];
 
 /** Asks the auth server on every request, so a closed account stops working at once. */
-export const getSession = cache(async (): Promise<Session | null> => {
+export const getSignIn = cache(async (): Promise<SignIn> => {
   const db = await requestClient();
   const { data, error } = await db.auth.getUser();
-  if (error || !data.user) return null;
+  if (error || !data.user) return { state: "none" };
   const userId = data.user.id;
+  const email = data.user.email ?? "";
+  const devices = (data.user.factors ?? [])
+    .filter((f) => f.factor_type === "totp" && f.status === "verified")
+    .map((f): Device => ({ id: f.id, name: f.friendly_name ?? "", since: f.created_at }))
+    .sort((a, b) => a.since.localeCompare(b.since));
 
-  const [profile, memberships, platform, store] = await Promise.all([
+  const [progress, profile, memberships, platform, store] = await Promise.all([
+    db.rpc("my_sign_in").single().then(must),
     db.from("profiles").select("full_name, preferred_language").eq("user_id", userId).maybeSingle(),
     db
       .from("memberships")
@@ -54,7 +78,8 @@ export const getSession = cache(async (): Promise<Session | null> => {
     db.from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle(),
     cookies(),
   ]);
-  if (!profile.data) return null;
+  if (progress.has_device && !progress.step_done) return { state: "code", db, userId, email, devices };
+  if (!profile.data) return { state: "none" };
 
   const list = must(memberships)
     .map((m): Membership => ({
@@ -71,20 +96,36 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const chosen = store.get(ORG_COOKIE)?.value;
   const first = [...list].sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role))[0];
 
-  return {
+  const session: Session = {
     db,
     userId,
-    email: data.user.email ?? "",
+    email,
     fullName: profile.data.full_name,
     language: profile.data.preferred_language,
     isPlatformAdmin: Boolean(platform.data),
     memberships: list,
     active: list.find((m) => m.organisationId === chosen) ?? first ?? null,
+    devices,
+    waiting: { organisations: waitingList.parse(progress.waiting), platform: progress.platform_waiting },
   };
+  return { state: "ready", session };
 });
 
+/** Somebody who has signed in completely, the code included. */
+export async function getSession(): Promise<Session | null> {
+  const signIn = await getSignIn();
+  return signIn.state === "ready" ? signIn.session : null;
+}
+
+export const mustSetUpTwoStep = ({ waiting }: Session): boolean => waiting.platform || waiting.organisations.length > 0;
+
 export async function requireSession(): Promise<Session> {
-  return (await getSession()) ?? redirect("/sign-in");
+  const signIn = await getSignIn();
+  if (signIn.state === "none") redirect("/sign-in");
+  if (signIn.state === "code") redirect("/sign-in/code");
+  const { session } = signIn;
+  if (!session.active && !session.isPlatformAdmin && mustSetUpTwoStep(session)) redirect("/two-step");
+  return session;
 }
 
 /** Stops with a 403 unless the person holds one of the roles in the active organisation. */

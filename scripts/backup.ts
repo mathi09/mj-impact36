@@ -12,7 +12,7 @@ import { confirmed } from "./lib/confirm";
 
 const CONTAINER = "supabase_db_mj-impact360";
 /** Sign-in sessions are left out: after a restore everyone signs in again. */
-const TABLES = ["public.*", "app.*", "auth.users", "auth.identities"];
+const TABLES = ["public.*", "app.*", "auth.users", "auth.identities", "auth.mfa_factors"];
 
 function inDatabase(args: string[], input?: Buffer | string): Buffer {
   const run = spawnSync("docker", ["exec", "-i", CONTAINER, ...args], { input, maxBuffer: Infinity });

@@ -18,7 +18,9 @@ A person can belong to several organisations with a different role in each. The 
 2. **The database.** All reading and writing happens with the signed-in person's own token, so the row-level policies of PostgreSQL apply again. Most changes go through database functions that check role, assignment and the state of the record. A direct request to the database address meets the same rules.
 3. **Foreign keys.** Records that belong together carry the organisation ID in the key. A reference across two organisations is refused even if a check above it were wrong.
 
-The secret key is used on the server for three things only: accepting an invitation, storing an approved report, and the local scripts.
+4. **The second step.** Where two-step sign-in is switched on or asked for, the database gives nothing to a session that has only the password. Someone who stole the password can read the person's own name and language and nothing else.
+
+The secret key is used on the server for four things only: accepting an invitation, storing an approved report, counting sign-in attempts, and the local scripts.
 
 ## Matrix
 
@@ -31,6 +33,7 @@ Yes means within the person's own organisation. "Assigned" means only the assign
 | Appoint organisation administrators | Yes | Yes | No | No | No |
 | Invite, suspend and change other members | No | Yes | No | No | No |
 | Change settings, notices and measures | No | Yes | Read notices and measures | No | No |
+| Decide who must use two-step sign-in, see who has it | For platform administrators | Yes | No | No | No |
 | Read the change history | No | Yes | No | No | No |
 | Review retention, remove personal details | No | Yes | No | No | No |
 | **Programmes** | | | | | |
@@ -64,7 +67,9 @@ Yes means within the person's own organisation. "Assigned" means only the assign
 
 | Pages | Who can open them |
 | --- | --- |
-| `/more`, `/account` | Everyone signed in |
+| `/more`, `/account`, `/two-step` | Everyone signed in |
+| `/sign-in/code` | Someone who entered the password and still has to enter the code |
+| `/api/health` | Everybody. It says only whether the application works. |
 | `/platform` | Platform administrator |
 | `/overview`, `/programmes`, `/programmes/[id]`, `/programmes/[id]/edit`, `/participants/new`, `/participants/import`, `/participants/import/[id]`, `/participants/import/template`, `/participants/[id]/edit`, `/assessments/templates`, `/assessments/templates/[id]`, `/outcomes/export`, `/reports`, `/reports/new`, `/reports/[id]`, `/reports/[id]/edit`, `/settings`, `/settings/notices`, `/settings/measures`, `/settings/exports` | Organisation administrator, programme manager |
 | `/programmes/new`, `/settings/organisation`, `/settings/members`, `/settings/measures/new`, `/settings/audit`, `/settings/retention` | Organisation administrator |
@@ -95,6 +100,8 @@ Yes means within the person's own organisation. "Assigned" means only the assign
 
 **The last administrator** of an organisation cannot be suspended or given another role.
 
+**Two-step sign-in** belongs to a person, not to an organisation. Everyone can switch it on under My account. An organisation can ask for it: then it stays closed to those who have not set it up, while their other organisations stay open. Whoever sets the rule must use two-step sign-in already. An administrator cannot switch it off for somebody else, because a stolen administrator account could then open the others.
+
 ## What the database accepts without a function
 
 Signed-in people can write these fields directly, still limited by the policies above. Everything else is refused with the database error 42501.
@@ -120,10 +127,11 @@ Signed-in people can write these fields directly, still limited by the policies 
 | Coach and funder limits, private notes, handover | `tests/integration/delivery.test.ts`, `tests/integration/reports.test.ts` |
 | Invitations, last administrator, suspension | `tests/integration/administration.test.ts` |
 | Changed form fields, cookies, headers and sign-in limits | `tests/e2e/security.spec.ts` |
+| Half a sign-in opens nothing, rules for each role, limits on guessing, a lost phone | `tests/integration/two-step.test.ts`, `tests/e2e/two-step.spec.ts` |
 
 ## Limits
 
 - Reading is not logged. The change history holds edits, permissions, approvals, sharing, access changes and exports.
 - An organisation administrator cannot reset a password. The operator does it on the server with `npm run user:password`. Changing your own password signs out your other devices.
-- The limit of eight wrong passwords in five minutes is kept in the memory of one server process. Several servers need a shared limiter.
-- Two-step sign-in is not included.
+- After eight wrong passwords for one address within five minutes, or five wrong codes within fifteen minutes, nobody can sign in with that address for a while. The count is shared by all servers.
+- An administrator cannot switch off two-step sign-in for a lost phone. The operator does it with `npm run user:two-step`.

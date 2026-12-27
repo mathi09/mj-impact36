@@ -98,7 +98,7 @@ Running late? Skip "Who attended" and go straight from the overdue actions to th
 | --- | --- | --- |
 | 21 of 24 at the start | The live change was already made | Reset the demonstration |
 | More than three overdue actions | The demonstration was filled on an earlier day | Reset the demonstration |
-| "Too many attempts" at sign-in | Eight wrong passwords in five minutes | Wait five minutes |
+| "Too many attempts" at sign-in | Eight wrong passwords in five minutes | Wait as long as the message says |
 | No page at all | The database or the application is not running | See the README |
 
 ## Questions people ask

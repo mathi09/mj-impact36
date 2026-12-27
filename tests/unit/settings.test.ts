@@ -8,6 +8,7 @@ const organisation = {
   location_options: " Sik \n\nYan\r\nSik",
   min_group_size: "5",
   retention_months: "24",
+  two_step_for: "managers",
 };
 const measure = { code: "online_orders", label_en: "Online orders", label_ms: "Pesanan dalam talian", type: "count", unit: "orders", min: "0", max: "", needs_month: "yes" };
 const messages = (result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) => result.error?.issues.map((i) => [i.path.join("."), i.message]) ?? [];

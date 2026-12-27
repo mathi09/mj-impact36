@@ -26,10 +26,16 @@ export async function requestClient(): Promise<Db> {
   });
 }
 
+/** For checking a password once more. It keeps no session, so the one in the browser stays as it is. */
+export function separateClient(): Db {
+  const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = env();
+  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
 /**
- * Bypasses row-level security. Only two places may use it: accepting an
- * invitation (the person has no account yet) and approving a report (the
- * server, not the browser, calculates what is stored).
+ * Bypasses row-level security. Only three places may use it: accepting an
+ * invitation (the person has no account yet), approving a report (the server,
+ * not the browser, calculates what is stored) and counting sign-in attempts.
  */
 export function privilegedClient(): Db {
   const { SUPABASE_URL, SUPABASE_SECRET_KEY } = env();

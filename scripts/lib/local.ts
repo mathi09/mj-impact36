@@ -1,6 +1,7 @@
 /** Shared by the local scripts and the database tests. */
 import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
+import pg from "pg";
 import { acceptWithNewAccount } from "../../src/data/accounts";
 import { must, type Db } from "../../src/data/client";
 import type { Language, Role } from "../../src/domain/options";
@@ -39,6 +40,17 @@ export async function signIn(email: string, password: string): Promise<Db> {
   const { error } = await db.auth.signInWithPassword({ email, password });
   if (error) throw new Error(`Could not sign in as ${email}: ${error.code ?? error.message}`);
   return db;
+}
+
+/** Straight to the database, past every access rule. For commands of the person who runs the server, and for tests. */
+export async function withDatabase<T>(work: (client: pg.Client) => Promise<T>): Promise<T> {
+  const client = new pg.Client({ connectionString: setting("DATABASE_URL") });
+  await client.connect();
+  try {
+    return await work(client);
+  } finally {
+    await client.end();
+  }
 }
 
 export interface Person {

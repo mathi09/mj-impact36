@@ -5,7 +5,7 @@ export async function loadOrganisation(db: Db, orgId: string) {
   return must(
     await db
       .from("organisations")
-      .select("id, name, default_language, participant_code_prefix, location_options, min_group_size, retention_months")
+      .select("id, name, default_language, participant_code_prefix, location_options, min_group_size, retention_months, two_step_for")
       .eq("id", orgId)
       .single(),
   );
@@ -18,11 +18,12 @@ export interface Member {
   role: Role;
   status: "active" | "suspended";
   since: string;
+  twoStep: boolean;
   worksOn: { label: string; programmeId: string }[];
 }
 
 export async function loadMembers(db: Db, orgId: string): Promise<Member[]> {
-  const [members, accepted, managed, coached] = await Promise.all([
+  const [members, accepted, managed, coached, twoStep] = await Promise.all([
     fetchAll((from, to) =>
       db.from("memberships").select("user_id, role, status, created_at, profiles!inner(full_name)").eq("organisation_id", orgId).order("id").range(from, to),
     ),
@@ -49,7 +50,9 @@ export async function loadMembers(db: Db, orgId: string): Promise<Member[]> {
         .order("user_id")
         .range(from, to),
     ),
+    fetchAll((from, to) => db.rpc("member_two_step", { p_org: orgId }).order("user_id").range(from, to)),
   ]);
+  const ready = new Set(twoStep.filter((row) => row.is_on).map((row) => row.user_id));
   const emails = new Map(accepted.map((i) => [i.accepted_by, i.email]));
   return members
     .map((m): Member => ({
@@ -59,6 +62,7 @@ export async function loadMembers(db: Db, orgId: string): Promise<Member[]> {
       role: m.role,
       status: m.status,
       since: m.created_at,
+      twoStep: ready.has(m.user_id),
       worksOn: [
         ...managed.filter((a) => a.user_id === m.user_id).map((a) => ({ label: a.programme.code, programmeId: a.programme.id })),
         ...coached.filter((a) => a.user_id === m.user_id).map((a) => ({ label: a.cohort.code, programmeId: a.cohort.programme_id })),

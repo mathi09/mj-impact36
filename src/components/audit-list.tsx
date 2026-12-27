@@ -9,6 +9,7 @@ const WORDS: Record<string, string> = {
   "memberships.status": "options.memberStatus",
   "invitations.role": "options.role",
   "organisations.default_language": "options.language",
+  "organisations.two_step_for": "options.twoStep",
   "consent_notices.purpose": "options.purpose",
   "consent_records.purpose": "options.purpose",
   "consent_records.status": "options.permission",

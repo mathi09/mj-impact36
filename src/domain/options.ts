@@ -27,6 +27,9 @@ export const LANGUAGES = ["en", "ms"] as const satisfies readonly Enums<"languag
 export const ATTENDANCE_STATUSES = ["present", "absent", "excused", "unmarked"] as const satisfies readonly Enums<"attendance_status">[];
 export const RESPONSIBLE_PARTIES = ["participant", "coach", "organisation"] as const satisfies readonly Enums<"responsible_party">[];
 
+/** Who has to use two-step sign-in. Each choice includes the ones before it. */
+export const TWO_STEP_SCOPES = ["nobody", "admins", "managers", "staff", "everyone"] as const satisfies readonly Enums<"two_step_scope">[];
+
 export const INDICATOR_TYPES = ["currency", "count", "scale", "codes"] as const satisfies readonly Enums<"indicator_type">[];
 
 export type Role = (typeof ROLES)[number];
