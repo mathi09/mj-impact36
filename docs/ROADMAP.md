@@ -8,7 +8,7 @@ Part 1 lists enhancements for the application. Part 2 describes the Entrepreneur
 
 ### Suggested order
 
-1. What real use needs first: a server, automatic backups, email, two-step sign-in and an independent security check. See [PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md).
+1. What real use needs first: a server, automatic backups and an independent security check. See [PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md).
 2. Offline entry, if the field trial shows that coaches lose their connection.
 3. Secure evidence uploads.
 4. Participant self-service.

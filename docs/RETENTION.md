@@ -98,6 +98,7 @@ A backup holds everything that was in the database when it was made, including d
 | --- | --- |
 | Names and phone numbers in an unfinished import | Until someone confirms or discards it. Retention review lists these with a button to discard them. Previews older than seven days are also deleted when the next list is uploaded to that programme. |
 | Email addresses of invited staff | In the list of invitations. An invitation works for seven days. |
+| Messages to staff, if email is switched on | On your mail server and in the mailbox of the receiver, as long as those keep them. They name staff and the organisation, never participants. |
 | Names and accounts of staff | They stay, because records show who made them. Suspending a member ends the access at once. |
 | Change history | No end date. It records which details were changed, not the names or phone numbers. A reason is stored as it was typed, so a name must never be written there. |
 | Server messages | The application writes codes of errors, never names or entered text. How long your hosting keeps them is a hosting setting. |

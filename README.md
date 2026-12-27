@@ -123,6 +123,8 @@ This empties the local database and adds the demonstration again. It asks first,
 | `npm run platform:admin -- person@example.org "Full Name"` | Creates a platform administrator |
 | `npm run user:password -- person@example.org` | Sets a new password for someone who forgot it |
 | `npm run user:two-step -- person@example.org` | Switches off two-step sign-in for someone who lost the phone. Asks first. |
+| `npm run mail:catch` | Shows messages on this computer and delivers none, for trying out email |
+| `npm run mail:test -- person@example.org` | Sends one real test message with the mail settings in `.env.local` |
 
 ## Tests
 
@@ -131,7 +133,7 @@ This empties the local database and adds the demonstration again. It asks first,
 | `npm run lint` and `npm run typecheck` | Code style and types | Nothing |
 | `npm test` | Calculations, import, export, reports, wording in both languages, the data dictionary | Nothing |
 | `npm run test:integration` | Access rules, workflow and demonstration figures in the database | Database with the demonstration |
-| `npm run test:e2e` | Complete journeys in a browser. Builds the application and starts it on port 3100 by itself. | Database with the demonstration, and a test browser |
+| `npm run test:e2e` | Complete journeys in a browser. Builds the application and starts it by itself on port 3100, and once more on port 3101 with a mail catcher. No message leaves the computer. | Database with the demonstration, and a test browser |
 
 The browser tests need a test browser once on each computer:
 
@@ -150,10 +152,32 @@ The tests create their own organisations and delete them afterwards. They were r
    npm run platform:admin -- person@example.org "Full Name"
    ```
 
-3. Sign in, add the organisation and invite its administrator. The application shows an invitation link that you pass on yourself, because it sends no email.
+3. Sign in, add the organisation and invite its administrator. The application shows an invitation link that you pass on yourself. With a mail server it sends the link as well (see [Email](#email)).
 4. The administrator opens the link, checks the list of districts under Settings, Organisation (it starts with the districts of Kedah), creates a programme with its cohorts, and invites managers and coaches.
 
 For anything other than a trial with invented data, read the [checklist before real use](docs/PRODUCTION_CHECKLIST.md) first.
+
+## Email
+
+Email is optional and switched off as delivered. With a mail server, the application sends:
+
+- invitations, in English and Bahasa Melayu
+- a link for a new password, for somebody who forgot it
+- a notice to the owner of an account when the password or a device for two-step sign-in changed
+
+It sends nothing to participants, no reminders, and no names or results of participants.
+
+**Try it without sending anything.** This command takes every message, shows it at `http://127.0.0.1:8025` and delivers none. It also prints the settings to put into `.env.local`. Start the application again afterwards.
+
+```bash
+npm run mail:catch
+```
+
+**Use a real mail server.** Enter the `SMTP_` values and `MAIL_FROM` in `.env.local`. Your IT department or email provider knows them. Then send one message to yourself:
+
+```bash
+npm run mail:test -- person@example.org
+```
 
 ## When something does not work
 
@@ -166,7 +190,8 @@ For anything other than a trial with invented data, read the [checklist before r
 | The database does not start because a port is in use | Another Supabase project is probably running. Stop it, or change the ports in `supabase/config.jsonc` and run `npm run env:local` again. |
 | The application starts on another port than 3000 | Another program uses port 3000. Stop that program. Invitation links always use the address in `APP_URL`. |
 | Everything in the demonstration is overdue | Run `npm run demo:reset`. |
-| A user forgot the password | Run `npm run user:password -- person@example.org`. |
+| A user forgot the password | With email, the user presses "Forgot your password?" on the sign-in page. Without email, run `npm run user:password -- person@example.org`. |
+| An invitation does not arrive by email | Copy the link that is shown after inviting and pass it on. Then check the settings with `npm run mail:test -- person@example.org`. |
 | A user lost the phone with the sign-in code | Make sure that you are speaking with the right person, then run `npm run user:two-step -- person@example.org`. |
 
 ## How it is built

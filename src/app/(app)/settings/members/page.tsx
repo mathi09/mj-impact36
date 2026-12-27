@@ -7,6 +7,7 @@ import { loadMembers, loadOpenInvitations } from "@/data/settings";
 import { ROLES } from "@/domain/options";
 import { inviteMember, revokeInvitation, setMember } from "@/server/actions/settings";
 import { getI18n } from "@/server/i18n";
+import { mailIsOn } from "@/server/mail";
 import { requireAdmin } from "@/server/session";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getI18n()).t("settings.section.members") });
@@ -58,6 +59,7 @@ export default async function MembersPage() {
               { label: t("members.status"), cell: (m) => <Badge tone={m.status === "active" ? "good" : "danger"}>{t(`options.memberStatus.${m.status}`)}</Badge> },
               {
                 label: t("members.change"),
+                nowrap: true,
                 cell: (m) => (
                   <DialogButton
                     action={setMember}
@@ -85,7 +87,7 @@ export default async function MembersPage() {
         </Section>
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <Section title={t("members.invite")}>
-            <InviteForm action={inviteMember} roles={[...ROLES].reverse().map((r) => ({ value: r, label: t(`options.role.${r}`), hint: t(`members.roleHint.${r}`) }))} />
+            <InviteForm action={inviteMember} sends={mailIsOn()} roles={[...ROLES].reverse().map((r) => ({ value: r, label: t(`options.role.${r}`), hint: t(`members.roleHint.${r}`) }))} />
           </Section>
           <Section title={t("members.waiting")}>
             {invitations.length === 0 ? (

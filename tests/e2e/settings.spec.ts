@@ -70,6 +70,19 @@ test("a withdrawn invitation stops working at once", async ({ browser }) => {
   await other.context().close();
 });
 
+test("without a mail server nothing promises an email", async ({ browser }) => {
+  const visitor = await (await browser.newContext()).newPage();
+  await go(visitor, "/sign-in");
+  await expect(visitor.getByText("Forgot your password? Ask", { exact: false })).toBeVisible();
+  await expect(visitor.getByRole("link", { name: "Forgot your password?" })).toHaveCount(0);
+  await visitor.goto("/forgot");
+  await visitor.waitForURL(/\/sign-in$/);
+  await visitor.goto(`/reset/${"x".repeat(43)}`);
+  await expect(visitor.getByRole("heading", { name: "This link cannot be used" })).toBeVisible();
+  expect(await accessibilityProblems(visitor)).toEqual([]);
+  await visitor.context().close();
+});
+
 test("a language choice and a new password last after signing out", async ({ browser }) => {
   const otherDevice = await openAs(browser, `baharu.${ws.tag}@ujian.example`);
   await go(newcomer, "/more");

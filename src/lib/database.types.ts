@@ -1165,6 +1165,9 @@ isOneToOne: false
 "archive_organisation":
 { Args: { "p_archived": boolean,"p_org": string }; Returns: undefined
                            },
+"claim_password_link":
+{ Args: { "p_token_hash": string }; Returns: string
+                           },
 "commit_import":
 { Args: { "p_batch": string }; Returns: Json
                            },
@@ -1202,6 +1205,9 @@ isOneToOne: false
               "code": string,"district": string,"full_name": string,"match_kind": string,"participant_id": string
             }[]
                            },
+"forget_attempts":
+{ Args: { "p_key_hash": string,"p_kind": string }; Returns: undefined
+                           },
 "import_matches":
 { Args: { "p_batch": string }; Returns: {
               "code": string,"district": string,"full_name": string,"is_enrolled": boolean,"participant_id": string,"row_id": string
@@ -1209,6 +1215,9 @@ isOneToOne: false
                            },
 "log_export":
 { Args: { "p_enrolments": (string)[],"p_file_hash": string,"p_filters": Json,"p_formula_version": string,"p_language": Database["public"]['Enums']["language_code"],"p_layout": string,"p_programme": string,"p_purpose": Database["public"]['Enums']["export_purpose"],"p_row_count": number }; Returns: string
+                           },
+"log_new_password":
+{ Args: { "p_by_person": boolean,"p_user": string }; Returns: undefined
                            },
 "mark_attendance":
 { Args: { "p_marks": Json,"p_reason"?: string,"p_session": string }; Returns: Json
@@ -1228,6 +1237,9 @@ isOneToOne: false
                            },
 "new_report_version":
 { Args: { "p_report": string }; Returns: string
+                           },
+"password_link_is_open":
+{ Args: { "p_token_hash": string }; Returns: boolean
                            },
 "publish_consent_notice":
 { Args: { "p_body_en": string,"p_body_ms": string,"p_org": string,"p_purpose": Database["public"]['Enums']["consent_purpose"] }; Returns: string
@@ -1293,6 +1305,9 @@ isOneToOne: false
 "settle_attempt":
 { Args: { "p_attempt": number,"p_right": boolean }; Returns: undefined
                            },
+"settle_password_link":
+{ Args: { "p_done": boolean,"p_token_hash": string }; Returns: undefined
+                           },
 "share_report":
 { Args: { "p_report": string,"p_viewer": string }; Returns: undefined
                            },
@@ -1302,6 +1317,11 @@ isOneToOne: false
 "start_attempt":
 { Args: { "p_key_hash": string,"p_kind": string }; Returns: {
               "attempt_id": number,"wait_seconds": number
+            }[]
+                           },
+"start_password_link":
+{ Args: { "p_email": string,"p_token_hash": string }; Returns: {
+              "email": string,"language": Database["public"]['Enums']["language_code"]
             }[]
                            },
 "stop_sharing":

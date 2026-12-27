@@ -4,10 +4,9 @@ import { z } from "zod";
 import { DataError, maybe, must } from "@/data/client";
 import { organisationInput } from "@/domain/settings";
 import { checked, email, oneOf, text, uuid } from "@/domain/validation";
-import { newToken, sha256 } from "@/lib/tokens";
 import type { MessageKey } from "@/i18n";
 import { platformAction, UserError } from "../action";
-import { env } from "../env";
+import { invite } from "../invitations";
 
 const { name, default_language, participant_code_prefix } = organisationInput.shape;
 const slug = z.preprocess((v) => (typeof v === "string" ? v.trim() : ""), z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/, "platform.slugRule" satisfies MessageKey));
@@ -43,11 +42,10 @@ export const archiveOrganisation = platformAction(
   },
 );
 
-export const inviteAdministrator = platformAction("platform.invite", z.object({ organisation_id: uuid, email }), async (input, { db }) => {
-  const token = newToken();
-  must(await db.rpc("create_invitation", { p_org: input.organisation_id, p_email: input.email, p_role: "org_admin", p_token_hash: sha256(token) }));
-  return { message: "members.created", data: { email: input.email, link: new URL(`/invite/${token}`, env().APP_URL).href } };
-});
+export const inviteAdministrator = platformAction("platform.invite", z.object({ organisation_id: uuid, email }), async (input, session) => ({
+  message: "members.created",
+  data: await invite(session, { orgId: input.organisation_id, email: input.email, role: "org_admin" }),
+}));
 
 export const revokeAdministratorInvitation = platformAction("platform.revoke", z.object({ id: uuid }), async ({ id }, { db }) => {
   maybe(await db.rpc("revoke_invitation", { p_invitation: id }));

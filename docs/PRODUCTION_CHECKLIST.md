@@ -13,7 +13,6 @@ These parts are not built. Decide for each one whether you can start without it.
 | Missing | What it means | Needed |
 | --- | --- | --- |
 | Access from other devices | The application answers only on the computer it runs on. A coach's phone can reach it only after it is installed on a server (section 4). | Must, for field work |
-| Email | Invitation links are copied and passed on by hand. A forgotten password is replaced by the person who runs the server. | Recommended |
 | Record of who looked at a participant | The change history covers changes, approvals and data files. It does not cover reading. | Only if your institution requires it |
 | Automatic backups | `npm run db:backup` copies the local database by hand. | Must |
 | Monitoring | The application answers at `/api/health` whether it works, but nothing sends you a message. | Recommended |
@@ -45,7 +44,7 @@ These steps were not tested, because this pilot ran only on a local computer.
 
 - [ ] **Must. Choose where the data is stored**, with a written agreement with the provider. *Institution and technical lead.*
 - [ ] **Must. Create a new database.** It needs PostgreSQL 17 with the Supabase sign-in service and data interface, either hosted by Supabase or on your own server. Do not use the local installation: its database password and keys are the same on every computer. *Technical lead.*
-- [ ] **Must. Apply the files in `supabase/migrations` in order** and do not run the demo script. *Technical lead. Done when all eight files are listed as applied.*
+- [ ] **Must. Apply the files in `supabase/migrations` in order** and do not run the demo script. *Technical lead. Done when every file is listed as applied.*
 - [ ] **Must. Copy the sign-in settings** from `supabase/config.jsonc`: nobody can register without an invitation, and passwords have at least 10 characters with letters and digits. *Technical lead. Done when a registration request is refused.*
 - [ ] **Must. Adjust the sign-in limit of the sign-in service.** All sign-ins come from the application's server, so the service sees one address for everybody. A low limit per address would lock out a whole training room. *Technical lead.*
 - [ ] **Must. Use HTTPS.** Set `APP_URL` to the full address starting with `https://`. Session cookies are then sent over HTTPS only. *Technical lead. Done when the plain `http://` address leads to `https://`.*
@@ -53,8 +52,11 @@ These steps were not tested, because this pilot ran only on a local computer.
 - [ ] **Must. Protect `SUPABASE_SECRET_KEY`.** Whoever has it can read everything. Keep it in a password manager, never in email or chat, and replace it when someone who knew it leaves. *Technical lead.*
 - [ ] Limit the database address to the application's server. *Technical lead.*
 - [ ] If the server stands behind a proxy of your own, set `CLIENT_ADDRESS_HEADER` to the header in which that proxy writes the visitor's address. Wrong passwords are then also counted for each address, not only for each account. *Technical lead.*
+- [ ] **Set up email** with the `SMTP_` values and `MAIL_FROM` from `.env.example`. Without it, invitation links are passed on by hand and the person who runs the server replaces forgotten passwords. *Technical lead. Done when `npm run mail:test` reaches an address outside your institution and not its folder for unwanted mail.*
+  - Use an address of your own domain and ask your IT department to allow this server as a sender (SPF, DKIM and DMARC records). Otherwise many providers refuse the messages.
+  - The mail server and its logs hold the addresses of staff and links that work for one hour or seven days. It needs the same care as the application.
 - [ ] Let a program open `/api/health` every few minutes. It answers 200 while the application, the database and the sign-in service work, and 503 otherwise. *Technical lead. Done when somebody is told after you stop the database for a test.*
-- [ ] Keep invitation addresses (`/invite/...`) out of the server's access log. A link works once and for seven days. *Technical lead.*
+- [ ] Keep the addresses `/invite/...` and `/reset/...` out of the server's access log. An invitation works once and for seven days, a link for a new password once and for one hour. *Technical lead.*
 - [ ] Decide how long server logs are kept. The application writes error codes only, but a web server usually records IP addresses. *Technical lead.*
 - [ ] Set a monthly date for updates: `npm audit`, `npm update`, then all tests. *Technical lead.*
 

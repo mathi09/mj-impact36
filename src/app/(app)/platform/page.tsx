@@ -15,6 +15,7 @@ import {
   setPlatformTwoStep,
 } from "@/server/actions/platform";
 import { getI18n } from "@/server/i18n";
+import { mailIsOn } from "@/server/mail";
 import { requirePlatformAdmin } from "@/server/session";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getI18n()).t("platform.title") });
@@ -124,7 +125,7 @@ export default async function PlatformPage() {
                   {t("platform.invite")}
                 </summary>
                 <div className="mt-2 max-w-xl">
-                  <InviteForm action={inviteAdministrator} organisationId={o.id} />
+                  <InviteForm action={inviteAdministrator} sends={mailIsOn()} organisationId={o.id} />
                 </div>
               </details>
             )}

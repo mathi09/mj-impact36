@@ -944,7 +944,12 @@ Also `organisation_id`.
 
 `current_consents` is a view on `consent_records`. It shows the latest answer for each person and purpose. A person without a row has not given permission.
 
-Three small tables in the schema `app` are out of reach of the data interface: `participant_counters` holds the last participant number of each organisation, `platform_settings` holds the rule about two-step sign-in for platform administrators, and `sign_in_attempts` counts wrong passwords and codes for one day, without the address they belong to.
+Four small tables in the schema `app` are out of reach of the data interface:
+
+- `participant_counters` holds the last participant number of each organisation.
+- `platform_settings` holds the rule about two-step sign-in for platform administrators.
+- `sign_in_attempts` counts wrong passwords, wrong codes and requests for a new password for one day, without the address they belong to.
+- `password_links` holds the fingerprint of each link for a new password, whom it is for, and when it ends. It is deleted after use, or when the next link is made after its end.
 
 ### What is not stored
 

@@ -6,8 +6,8 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   poweredByHeader: false,
   devIndicators: false,
-  // The development server prints every address. An invitation link holds a secret.
-  logging: { incomingRequests: { ignore: [/\/invite\//] } },
+  // The development server prints every address. Links from an invitation or for a new password hold a secret.
+  logging: { incomingRequests: { ignore: [/\/(invite|reset)\//] } },
   experimental: {
     // forbidden() renders the "no access" screen with a real 403 status.
     authInterrupts: true,
@@ -29,7 +29,7 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
-          // Invitation links hold a secret, so the address is never passed on.
+          // Some links hold a secret, so the address is never passed on.
           { key: "Referrer-Policy", value: "same-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],

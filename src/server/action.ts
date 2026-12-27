@@ -56,7 +56,8 @@ function translate(error: DataError, i18n: I18n): string {
 
 export function report(scope: string, error: unknown): void {
   // Codes only. A message could repeat what somebody typed.
-  const code = error instanceof DataError ? error.code : error instanceof Error ? error.name : "unknown";
+  const given = error instanceof Error && "code" in error ? error.code : undefined;
+  const code = typeof given === "string" ? given : error instanceof Error ? error.name : "unknown";
   console.error(JSON.stringify({ level: "error", scope, code }));
 }
 

@@ -33,9 +33,10 @@ export function separateClient(): Db {
 }
 
 /**
- * Bypasses row-level security. Only three places may use it: accepting an
+ * Bypasses row-level security. Only four places may use it: accepting an
  * invitation (the person has no account yet), approving a report (the server,
- * not the browser, calculates what is stored) and counting sign-in attempts.
+ * not the browser, calculates what is stored), counting sign-in attempts and
+ * replacing a forgotten password.
  */
 export function privilegedClient(): Db {
   const { SUPABASE_URL, SUPABASE_SECRET_KEY } = env();

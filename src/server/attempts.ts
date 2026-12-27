@@ -17,7 +17,7 @@ export type Checked<T> = { verdict: "wait"; seconds: number } | T;
  * and survives a restart. They are written down before the check, so sending
  * many at the same moment does not help.
  */
-export async function limited<T extends { verdict: Verdict }>(kind: "password" | "code", subject: string, check: () => Promise<T>): Promise<Checked<T>> {
+export async function limited<T extends { verdict: Verdict }>(kind: "password" | "code" | "link", subject: string, check: () => Promise<T>): Promise<Checked<T>> {
   const { CLIENT_ADDRESS_HEADER, SUPABASE_SECRET_KEY } = env();
   const db = privilegedClient();
   const settle = async (attempt: number, right: boolean) => void maybe(await db.rpc("settle_attempt", { p_attempt: attempt, p_right: right }));
@@ -46,6 +46,12 @@ export async function limited<T extends { verdict: Verdict }>(kind: "password" |
   }
   if (result.verdict !== "wrong") await Promise.all([settle(forAccount.attempt_id, result.verdict === "right"), takeBackAddress()]);
   return result;
+}
+
+/** For something that counts every time, such as asking for a link. Returns the seconds to wait, or 0 to go ahead. */
+export async function counted(kind: "link", subject: string): Promise<number> {
+  const result = await limited(kind, subject, async () => ({ verdict: "wrong" as const }));
+  return result.verdict === "wait" ? result.seconds : 0;
 }
 
 /** 5 minutes, or 3 hours once the limit of the day is reached. */

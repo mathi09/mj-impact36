@@ -42,6 +42,11 @@ export async function tryCode(db: Db, devices: Pick<Device, "id">[], code: strin
   return { verdict: "wrong" };
 }
 
+export async function deviceName(db: Db, id: string): Promise<string> {
+  const { data } = await db.auth.mfa.listFactors();
+  return data?.all.find((factor) => factor.id === id)?.friendly_name ?? "";
+}
+
 export interface NewDevice {
   id: string;
   /** Picture to scan, for somebody who signs in on another screen. */

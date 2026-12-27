@@ -53,6 +53,7 @@ Also done by hand:
 | --- | --- |
 | Access | Sign-in by invitation, five roles, several organisations for one person, language choice, new password, suspension that works at once |
 | Two-step sign-in | A code from an authenticator app after the password, up to five devices. An organisation can ask it of administrators, of staff or of everyone, and the database refuses whoever has not set it up. |
+| Email (optional, off as delivered) | Invitations, a link for a forgotten password, and notices about changes to an account. Nothing goes to participants. |
 | Programmes | Programme, cohorts, coaches, follow-up schedule, targets, archive and restore |
 | Participants | One record for each person, stable code, transfer with history, timeline, five permissions with history, removal of personal details |
 | Import | Template, column matching, errors by row, duplicates, confirmation, second check at confirmation |
@@ -66,7 +67,6 @@ Also done by hand:
 
 ## 4. Not built
 
-- Email. Invitation links are passed on by hand, and `npm run user:password` replaces a forgotten password.
 - A record of who read a participant's record.
 - Import of scores or business values. Only participants can be imported.
 - Upload of evidence files. A text reference can be entered.
@@ -95,6 +95,7 @@ Also done by hand:
 - The Malay wording, by a native speaker
 - Use with a screen reader by a person. Only automatic accessibility checks were done, on every page.
 - Many people working at the same time
+- Email through a real mail server. It was tested with a mail catcher on the same computer.
 - Security, by somebody who did not build the application
 - Compliance with any law or research ethics rule. Software cannot show that.
 
@@ -115,7 +116,7 @@ Also done by hand:
 
 1. Pages read data through `src/data`, always with the rights of the signed-in person and always limited to the active organisation.
 2. Every change goes through `memberAction`, `platformAction` or `personalAction` in `src/server/action.ts`. Changes that touch several tables are functions in the database.
-3. The secret key gives full access to the database. Only invitations, the approval of a report and the count of sign-in attempts use it (`privilegedClient`). It also encrypts searched names in addresses.
+3. The secret key gives full access to the database. Only invitations, the approval of a report, the count of sign-in attempts and forgotten passwords use it (`privilegedClient`). It also encrypts searched names in addresses.
 4. Figures are calculated in `src/domain/metrics` and nowhere else. Raise `FORMULA_VERSION` when a result can change.
 5. Every text exists in both languages in `src/i18n/messages`. A test compares them.
 6. A page with a loading screen checks access in its layout (`src/server/gates.tsx`). Otherwise the answer is already sent as 200 before access is refused.
@@ -145,5 +146,4 @@ E2E_BASE_URL=http://127.0.0.1:3000 npm run test:e2e -- tests/e2e/journey.spec.ts
 1. Walk through the demonstration with one manager and one coach, and write down what they stumble over.
 2. Let a native speaker correct the Malay texts in `src/i18n/messages` and the example notices.
 3. Work through the "Must" points of the production checklist: server, HTTPS, automatic backups, security check.
-4. Add email.
-5. Choose the first item of the roadmap together with the coaches.
+4. Choose the first item of the roadmap together with the coaches.

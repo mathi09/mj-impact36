@@ -20,7 +20,7 @@ A person can belong to several organisations with a different role in each. The 
 
 4. **The second step.** Where two-step sign-in is switched on or asked for, the database gives nothing to a session that has only the password. Someone who stole the password can read the person's own name and language and nothing else.
 
-The secret key is used on the server for four things only: accepting an invitation, storing an approved report, counting sign-in attempts, and the local scripts.
+The secret key is used on the server for five things only: accepting an invitation, storing an approved report, counting sign-in attempts, replacing a forgotten password, and the local scripts.
 
 ## Matrix
 
@@ -69,6 +69,8 @@ Yes means within the person's own organisation. "Assigned" means only the assign
 | --- | --- |
 | `/more`, `/account`, `/two-step` | Everyone signed in |
 | `/sign-in/code` | Someone who entered the password and still has to enter the code |
+| `/sign-in`, `/forgot` | Everybody. `/forgot` works only where email is set up and gives the same answer for every address. |
+| `/invite/[token]`, `/reset/[token]` | Whoever has the link. An invitation works once and for seven days, a link for a new password once and for one hour. |
 | `/api/health` | Everybody. It says only whether the application works. |
 | `/platform` | Platform administrator |
 | `/overview`, `/programmes`, `/programmes/[id]`, `/programmes/[id]/edit`, `/participants/new`, `/participants/import`, `/participants/import/[id]`, `/participants/import/template`, `/participants/[id]/edit`, `/assessments/templates`, `/assessments/templates/[id]`, `/outcomes/export`, `/reports`, `/reports/new`, `/reports/[id]`, `/reports/[id]/edit`, `/settings`, `/settings/notices`, `/settings/measures`, `/settings/exports` | Organisation administrator, programme manager |
@@ -128,10 +130,11 @@ Signed-in people can write these fields directly, still limited by the policies 
 | Invitations, last administrator, suspension | `tests/integration/administration.test.ts` |
 | Changed form fields, cookies, headers and sign-in limits | `tests/e2e/security.spec.ts` |
 | Half a sign-in opens nothing, rules for each role, limits on guessing, a lost phone | `tests/integration/two-step.test.ts`, `tests/e2e/two-step.spec.ts` |
+| Links for a new password: once, for one hour, same answer for every address | `tests/integration/password-links.test.ts`, `tests/e2e/mail.spec.ts` |
 
 ## Limits
 
 - Reading is not logged. The change history holds edits, permissions, approvals, sharing, access changes and exports.
-- An organisation administrator cannot reset a password. The operator does it on the server with `npm run user:password`. Changing your own password signs out your other devices.
+- An organisation administrator cannot reset a password. With email, people ask for a link themselves. Without it, the operator does it on the server with `npm run user:password`. A new password signs out the other devices and is written to the change history.
 - After eight wrong passwords for one address within five minutes, or five wrong codes within fifteen minutes, nobody can sign in with that address for a while. The count is shared by all servers.
 - An administrator cannot switch off two-step sign-in for a lost phone. The operator does it with `npm run user:two-step`.

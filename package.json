@@ -25,13 +25,16 @@
     "demo:reset": "tsx scripts/reset-demo.ts",
     "platform:admin": "tsx scripts/platform-admin.ts",
     "user:password": "tsx scripts/set-password.ts",
-    "user:two-step": "tsx scripts/two-step-off.ts"
+    "user:two-step": "tsx scripts/two-step-off.ts",
+    "mail:test": "tsx scripts/mail-test.ts",
+    "mail:catch": "tsx scripts/mail-catch.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",
+    "nodemailer": "^10.6.8",
     "papaparse": "^5.7.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",

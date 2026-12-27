@@ -10,7 +10,7 @@ let ws: Workspace;
 let other: Workspace;
 let a: { participantId: string; enrolmentId: string };
 let b: { participantId: string; enrolmentId: string };
-let ids: { training: string; coaching: string; followUp: string; assessment: string; draft: string; approved: string; share: string; exported: string; batch: string; row: string; invitation: string };
+let ids: { training: string; coaching: string; followUp: string; assessment: string; draft: string; approved: string; share: string; exported: string; batch: string; row: string; invitation: string; instrument: string; quiz: string };
 const today = malaysianDate();
 
 beforeAll(async () => {
@@ -80,7 +80,10 @@ beforeAll(async () => {
       p_file_name: "ujian.csv",
       p_file_hash: sha256("fail"),
       p_mapping: {},
-      p_rows: [{ row_number: 2, fingerprint: sha256("baris"), data: { full_name: "Calon Import Ujian" }, errors: [] }],
+      p_rows: [
+        { row_number: 2, fingerprint: sha256("baris"), data: { full_name: "Calon Import Ujian" }, errors: [] },
+        { row_number: 3, fingerprint: sha256("baris kedua"), data: { full_name: "Aminah binti Ujian", phone: "+60123456701" }, errors: [] },
+      ],
     }),
   );
   const invitation = must(await ws.admin.db.rpc("create_invitation", { p_org: ws.orgId, p_email: `tunggu.${ws.tag}@ujian.example`, p_role: "coach", p_token_hash: sha256(`token-${ws.tag}`) }));
@@ -112,9 +115,9 @@ beforeAll(async () => {
   );
   const [share, row] = await Promise.all([
     ws.admin.db.from("report_shares").select("id").eq("report_id", approved).single().then(must),
-    manager.from("import_rows").select("id").eq("batch_id", batch).single().then(must),
+    manager.from("import_rows").select("id").eq("batch_id", batch).eq("row_number", 2).single().then(must),
   ]);
-  ids = { training, coaching, followUp, assessment, draft, approved, share: share.id, exported, batch, row: row.id, invitation };
+  ids = { training, coaching, followUp, assessment, draft, approved, share: share.id, exported, batch, row: row.id, invitation, instrument, quiz };
 });
 
 const tables = async () =>
@@ -174,7 +177,10 @@ const calls = (db: Db): Record<string, PromiseLike<{ error: { message: string; c
   set_member: db.rpc("set_member", { p_org: ws.orgId, p_user: ws.coachA.id, p_role: "org_admin", p_status: "active" }),
   publish_consent_notice: db.rpc("publish_consent_notice", { p_org: ws.orgId, p_purpose: "photographs", p_body_en: "Long enough text", p_body_ms: "Teks yang cukup panjang" }),
   create_instrument: db.rpc("create_instrument", { p_org: ws.orgId, p_code: "CUBAAN", p_name_en: "Attempt", p_name_ms: "Cubaan" }),
-  new_instrument_version: db.rpc("retire_instrument_version", { p_version: ws.versionId, p_retired: true }),
+  new_instrument_version: db.rpc("new_instrument_version", { p_instrument: ids.instrument }),
+  save_instrument_version: db.rpc("save_instrument_version", { p_version: ids.quiz, p_scoring: "direct", p_direction: "higher_is_better", p_score_min: 0, p_score_max: 1, p_unit_en: "x", p_unit_ms: "x" }),
+  publish_instrument_version: db.rpc("publish_instrument_version", { p_version: ids.quiz }),
+  retire_instrument_version: db.rpc("retire_instrument_version", { p_version: ws.versionId, p_retired: true }),
   create_indicator: db.rpc("create_indicator", { p_org: ws.orgId, p_code: "cubaan", p_label_en: "Attempt", p_label_ms: "Cubaan", p_type: "count", p_unit: "x" }),
   retention_due: db.rpc("retention_due", { p_org: ws.orgId }),
   retention_calendar: db.rpc("retention_calendar", { p_org: ws.orgId }),
@@ -309,6 +315,15 @@ describe("a platform administrator", () => {
   });
 });
 
+describe("possible matches in an import", () => {
+  it("are shown to those who manage the programme only", async () => {
+    const matches = async (db: Db) => ((await db.rpc("import_matches", { p_batch: ids.batch })).data ?? []).map((m) => m.full_name);
+    expect(await Promise.all([ws.manager, ws.admin].map((p) => matches(p.db)))).toEqual([["Aminah binti Ujian"], ["Aminah binti Ujian"]]);
+    const others = [anonymous(), ...[ws.coachA, ws.funder, ws.platform, other.admin, other.manager].map((p) => p.db)];
+    expect(await Promise.all(others.map(matches))).toEqual(others.map(() => []));
+  });
+});
+
 describe("private coaching notes", () => {
   it("are read by the author and the programme manager only", async () => {
     const notes = async (db: Db) => must(await db.from("coaching_notes").select("note").eq("organisation_id", ws.orgId)).length;
@@ -361,6 +376,27 @@ describe("the database itself", () => {
     expect(
       await stored("select p.proname from pg_proc p where p.pronamespace in ('public'::regnamespace, 'app'::regnamespace) and (has_function_privilege('anon', p.oid, 'execute'))"),
     ).toEqual([]);
+  });
+
+  it("offers signed-in people the functions tested here and no others", async () => {
+    const offered = (role: string) =>
+      stored<{ name: string }>("select proname as name from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege($1, oid, 'execute') order by 1", [role]);
+    const people = (await offered("authenticated")).map((f) => f.name);
+    // Tested by themselves: what people see about their own sign-in, making an organisation, and the list that is empty for outsiders.
+    const elsewhere = ["my_sign_in", "create_organisation", "import_matches"];
+    expect(people.filter((name) => !elsewhere.includes(name))).toEqual(Object.keys(calls(anonymous())).sort());
+    expect((await offered("service_role")).map((f) => f.name).filter((name) => !people.includes(name))).toEqual([
+      "accept_invitation",
+      "approve_report",
+      "claim_password_link",
+      "forget_attempts",
+      "log_new_password",
+      "password_link_is_open",
+      "settle_attempt",
+      "settle_password_link",
+      "start_attempt",
+      "start_password_link",
+    ]);
   });
 
   it("keeps approval and joining for the server", async () => {

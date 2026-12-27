@@ -5,21 +5,18 @@ import { changed, DataError, maybe, must } from "@/data/client";
 import { CONSENT_PURPOSES, ROLES } from "@/domain/options";
 import { measureInput, measureNames, measureUnit, noticeInput, organisationInput, readChoices } from "@/domain/settings";
 import { email, oneOf, text, uuid } from "@/domain/validation";
-import { newToken, sha256 } from "@/lib/tokens";
 import { ADMINS, memberAction, UserError } from "../action";
-import { env } from "../env";
+import { invite } from "../invitations";
 
 export const saveOrganisation = memberAction("organisation.save", ADMINS, organisationInput, async (input, { db, orgId }) => {
   changed(await db.from("organisations").update(input).eq("id", orgId).select("id"));
   return { message: "form.saved" };
 });
 
-/** The link is returned once. Only its hash is stored. */
-export const inviteMember = memberAction("members.invite", ADMINS, z.object({ email, role: oneOf(ROLES) }), async (input, { db, orgId }) => {
-  const token = newToken();
-  must(await db.rpc("create_invitation", { p_org: orgId, p_email: input.email, p_role: input.role, p_token_hash: sha256(token) }));
-  return { message: "members.created", data: { email: input.email, link: new URL(`/invite/${token}`, env().APP_URL).href } };
-});
+export const inviteMember = memberAction("members.invite", ADMINS, z.object({ email, role: oneOf(ROLES) }), async (input, session) => ({
+  message: "members.created",
+  data: await invite(session, { orgId: session.orgId, ...input }),
+}));
 
 export const revokeInvitation = memberAction("members.revoke", ADMINS, z.object({ id: uuid }), async ({ id }, { db }) => {
   maybe(await db.rpc("revoke_invitation", { p_invitation: id }));
