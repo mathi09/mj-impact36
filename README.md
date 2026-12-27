@@ -8,7 +8,7 @@ A web application for community programmes that train and coach people, in Engli
 - Among the people assessed both before and after training, how much did scores change?
 - What evidence can go into a funder report, and what is still unknown?
 
-**Status:** a tested pilot for one computer, with fictional data. Do not enter real participants before you have worked through the [checklist before real use](docs/PRODUCTION_CHECKLIST.md). What works, what does not, and how it was tested is listed in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+**Status:** version 0.2.0, tested with fictional data. You can try it out on your own computer, or [install it on a server](docs/SERVER.md) so that coaches can use their phones. Do not enter real participants before you have worked through the [checklist before real use](docs/PRODUCTION_CHECKLIST.md). What works, what does not, and how it was tested is listed in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
 ![Overview for a programme manager: 24 enrolled, 83.33% matched assessments, mean gain 4.55 points, 3 overdue actions](docs/images/overview.png)
 
@@ -16,9 +16,11 @@ A web application for community programmes that train and coach people, in Engli
 | --- | --- |
 | <img src="docs/images/follow-ups-phone.png" alt="My follow-ups with overdue actions" width="260"> | <img src="docs/images/funder-report.png" alt="Approved report, funder copy" width="560"> |
 
-Everything runs on your own computer. No cloud account, paid service or AI key is needed.
+Everything runs on a computer or server of your own. No cloud account, paid service or AI key is needed.
 
-## Set up
+## Set up on your computer
+
+This is for trying the application out, for a demonstration, and for changing it. For phones and for real use, see [Install it on a server](#install-it-on-a-server).
 
 You need:
 
@@ -60,7 +62,7 @@ Open a terminal in this folder and run these commands one after the other.
 
 Open **http://127.0.0.1:3000**. The first visit to each page takes a few seconds while it is prepared.
 
-The application and the database answer only on this computer. Other devices on the same network cannot reach them. To check this for the database, run `docker ps`: every address in the column PORTS must begin with `127.0.0.1:`. Ports without an address are not open.
+In this installation the application and the database answer only on this computer. Other devices on the same network cannot reach them. To check this for the database, run `docker ps`: every address in the column PORTS must begin with `127.0.0.1:`. Ports without an address are not open.
 
 ## Sign in
 
@@ -104,7 +106,21 @@ npm run demo:reset
 
 This empties the local database and adds the demonstration again. It asks first, and it refuses if the database holds an organisation that is not marked as fictional. Do this before you show the demonstration, because its dates are set relative to the day it was added. "Due today" is only true on that day.
 
+## Install it on a server
+
+[docs/SERVER.md](docs/SERVER.md) explains it step by step. You need a Linux server with Docker and a name for the site. One command asks for the few settings, makes the secrets and starts everything:
+
+- HTTPS, with a certificate that is made automatically, one from your IT department, or your own web server in front
+- an encrypted backup every night, and before every update
+- updates that are undone when they fail
+
+Coaches can put the application on the home screen of their phones. To let them try it first, a separate installation can show the fictional demonstration ([section 11](docs/SERVER.md#11-show-the-demonstration-on-phones)).
+
+It was tested on one computer and not on a server on the internet.
+
 ## Commands
+
+These are for your own computer. The commands of a server are in [docs/SERVER.md](docs/SERVER.md), section 5.
 
 | Command | What it does |
 | --- | --- |
@@ -114,8 +130,8 @@ This empties the local database and adds the demonstration again. It asks first,
 | `npm run db:update` | Adds the tables and rules of a newer version. Your data stays. |
 | `npm run db:reset` | Deletes all data and builds the tables again. Asks first. |
 | `npm run db:delete` | Removes the local database from this computer. Asks first. |
-| `npm run db:backup` | Saves the local database to the folder `backups` |
-| `npm run db:restore -- backups/<file>` | Puts a saved database back. Asks first. |
+| `npm run db:backup` | Saves the local database to the folder `backups`, encrypted if you set `BACKUP_PASSPHRASE` in `.env.local` |
+| `npm run db:restore -- backups/<file>` | Puts a saved database back, also one from an older version. Asks first. |
 | `npm run db:types` | Updates the TypeScript types after a change to the tables |
 | `npm run env:local` | Writes the settings of the local database to `.env.local` |
 | `npm run seed:demo` | Adds the demonstration to an empty database |
@@ -125,6 +141,8 @@ This empties the local database and adds the demonstration again. It asks first,
 | `npm run user:two-step -- person@example.org` | Switches off two-step sign-in for someone who lost the phone. Asks first. |
 | `npm run mail:catch` | Shows messages on this computer and delivers none, for trying out email |
 | `npm run mail:test -- person@example.org` | Sends one real test message with the mail settings in `.env.local` |
+| `npm run texts:export`, `npm run texts:import` | Lets somebody correct the Malay texts in a spreadsheet (see [Correct the Malay texts](#correct-the-malay-texts)) |
+| `npm run build:tools` | Packs the maintenance commands for the server. The installation does this by itself. |
 
 ## Tests
 
@@ -134,6 +152,8 @@ This empties the local database and adds the demonstration again. It asks first,
 | `npm test` | Calculations, import, export, reports, wording in both languages, the data dictionary | Nothing |
 | `npm run test:integration` | Access rules, workflow and demonstration figures in the database | Database with the demonstration |
 | `npm run test:e2e` | Complete journeys in a browser. Builds the application and starts it by itself on port 3100, and once more on port 3101 with a mail catcher. No message leaves the computer. | Database with the demonstration, and a test browser |
+
+| `npm run test:server` | The same database and browser tests against a trial of the server installation, over HTTPS | A trial installation. [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md), section 8, shows how to make one. |
 
 The browser tests need a test browser once on each computer:
 
@@ -179,6 +199,27 @@ npm run mail:catch
 npm run mail:test -- person@example.org
 ```
 
+## Correct the Malay texts
+
+No native speaker has read the Malay texts yet. Somebody who reads Malay well can correct them without programming. There are about 2,000 texts with 10,300 words. Reading both languages side by side takes about two hours, and correcting takes longer.
+
+1. Make the spreadsheet `malay-texts.csv`:
+
+   ```bash
+   npm run texts:export
+   ```
+
+2. The reviewer opens it and writes a better text into the column "Better wording". Empty means that the text is right. Questions go into the column "Remark". Parts in curly brackets, such as `{n}`, have to stay in the text.
+3. Save it as CSV UTF-8 and read it back in. Nothing is changed if a row does not fit, and the command says which one:
+
+   ```bash
+   npm run texts:import -- malay-texts.csv
+   ```
+
+4. Run `npm test`, then look at the pages.
+
+The permission notices, the assessment questions and the names of the measures are not in this file. An administrator changes them under Settings and Assessment templates.
+
 ## When something does not work
 
 | What you see | What to do |
@@ -197,7 +238,7 @@ npm run mail:test -- person@example.org
 ## How it is built
 
 - **Next.js, TypeScript and Tailwind CSS.** Pages are built on the server. The browser never receives a database key.
-- **Supabase on your computer:** PostgreSQL 17, sign-in and a data interface.
+- **Supabase on your computer or server:** PostgreSQL 17, sign-in and a data interface.
 - **Two layers of access rules.** The server checks role and organisation on every page and action. The database checks them again with row-level security, so a changed address or a direct request does not help.
 - **One calculation module.** Dashboard, report and data file use the same code in `src/domain/metrics`, so they cannot disagree.
 - **Approved reports are stored copies.** Later corrections do not change them. A funder can open only the funder copy, in which small groups are already left out.
@@ -212,6 +253,7 @@ npm run mail:test -- person@example.org
 | `src/i18n` | Texts in English and Bahasa Melayu |
 | `supabase/migrations` | Tables, access policies and database functions |
 | `scripts` | Demonstration and maintenance commands |
+| `deploy` | Installation on a server |
 | `tests` | Unit, database and browser tests |
 
 ## Documents
@@ -219,6 +261,7 @@ npm run mail:test -- person@example.org
 | Document | For |
 | --- | --- |
 | [Five-minute walkthrough](docs/WALKTHROUGH.md) | Programme manager |
+| [Installation on a server](docs/SERVER.md) | Whoever looks after the server |
 | [Role matrix](docs/ROLE_MATRIX.md) | Who may see and do what |
 | [Formula notes](docs/FORMULAS.md) | How every figure is calculated, with worked examples |
 | [Data dictionary](docs/DATA_DICTIONARY.md) | Data files, import, coded lists and database tables |

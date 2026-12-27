@@ -161,3 +161,27 @@ for (const view of VIEWS) {
     await check(page, view, ["/platform", "/more", "/account"]);
   });
 }
+
+test("a phone can keep the application on its home screen", async ({ page, request }) => {
+  await page.goto("/sign-in");
+  // What the browser itself makes of the description, not only what the file says.
+  const browser = await page.context().newCDPSession(page);
+  const { errors, url } = await browser.send("Page.getAppManifest");
+  expect(errors).toEqual([]);
+  expect(new URL(url).pathname).toBe("/manifest.webmanifest");
+
+  const { name, start_url, icons } = (await (await request.get(url)).json()) as { name: string; start_url: string; icons: { src: string; sizes: string }[] };
+  expect(name).toBe("MJ Impact360");
+  expect(start_url).toBe("/");
+  expect(icons.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
+  // iPhones look for a picture of their own.
+  const apple = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
+  for (const { src, sizes } of [...icons, { src: apple!, sizes: "180x180" }]) {
+    // Without signing in, because a phone may fetch them without the session.
+    const picture = await request.get(src);
+    expect(picture.headers()["content-type"], src).toBe("image/png");
+    // A PNG file states its width and height in bytes 16 to 23.
+    const bytes = await picture.body();
+    expect(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`, src).toBe(sizes);
+  }
+});

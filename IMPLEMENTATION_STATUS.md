@@ -1,10 +1,12 @@
 # Implementation status
 
-Version 0.1.0, 27 December 2026.
+Version 0.2.0, 28 December 2026.
 
-The first complete workflow works from sign-in to a report shared with a funder: enrol, take attendance, assess before and after, follow up, review, approve, share. It runs on one computer with fictional data. It is not ready for real participants. What that takes is listed in [docs/PRODUCTION_CHECKLIST.md](docs/PRODUCTION_CHECKLIST.md).
+The complete workflow works from sign-in to a report shared with a funder: enrol, take attendance, assess before and after, follow up, review, approve, share. It runs on one computer for trying it out, or on a server for use on phones. It was tested with fictional data and is not in use anywhere. What real participants need first is listed in [docs/PRODUCTION_CHECKLIST.md](docs/PRODUCTION_CHECKLIST.md).
 
 "Works" in this document means that an automated test covers it and passed. Section 2 names the test for each requirement of the specification.
+
+New since version 0.1.0: two-step sign-in, optional email, import of scores and business values, comparison of programmes, approval by a second person, a record of who opened a participant, encrypted backups every night, and the installation on a server.
 
 ## 1. Checks that were run
 
@@ -14,18 +16,41 @@ On Linux with Node.js 22, Docker 29 and Chromium, on the version described here:
 | --- | --- |
 | `npm run lint` | Passed, no warnings |
 | `npm run typecheck` | Passed |
-| `npm test` | 180 of 180 passed |
-| `npm run test:integration` | 80 of 80 passed |
+| `npm test` | UNIT of UNIT passed |
+| `npm run test:integration` | INTEGRATION of INTEGRATION passed |
 | `npm run build` | Passed |
-| `npm run test:e2e` | 77 of 77 passed, against the production build |
+| `npm run test:e2e` | BROWSER of BROWSER passed, against the production build |
+| `npm run test:server` | The same INTEGRATION and SERVERBROWSER of SERVERBROWSER, against the server installation over HTTPS. The five email tests need settings of their own and were run there separately. |
 | `npm audit` | 0 known vulnerabilities on that day |
 
-Also done by hand:
+**Results**, checked in a second way:
 
 - The results of the demonstration were worked out again from the exported data file with a separate Python program. Matched people, means, gain and the number above 50% were the same.
-- The README was followed from an empty folder: install, start, add the demonstration, sign in with every account. Then a first organisation was set up from an empty database, up to the first enrolled person.
-- One user opened a programme with 2,010 invented people, 1,990 of them with scores before and after. The slowest page took half a second. The dashboard, a report, the data file and a separate calculation in the database gave the same results.
-- A backup was restored after the data had been changed on purpose, and into an empty database. Every table was identical to the original. A damaged file, and a file from another version of the tables, changed nothing.
+- One user opened a programme with 2,010 invented people, 1,990 of them with scores before and after. The dashboard, a report, the data file and a separate calculation in the database gave the same results.
+
+**Setting up:** the README was followed from an empty folder: install, start, add the demonstration, sign in with every account. Then a first organisation was set up from an empty database, up to the first enrolled person.
+
+**Server installation**, on the same machine:
+
+- With a certificate for trials, a certificate from files, and nginx in front. Also as an ordinary user with strict file permissions.
+- An update while somebody was working: visitors saw a notice for about two seconds, and nothing was lost. An update that failed on purpose was undone, and the earlier version ran again.
+- The server was deleted and set up again with new secrets, and the backup was restored. Participants, accounts and devices for two-step sign-in were the same as before.
+- Each program was killed while running. It started again by itself.
+- After all tests, the logs of all programs held no email address, name, secret link or session.
+- Somebody who presses Save while the server restarts gets a message, keeps the entries and can save again.
+
+**Backups** were restored after the data had been changed on purpose, into an empty database, and from an older version. A damaged file, a wrong passphrase and a file from a newer version changed nothing.
+
+**Speed**, on a computer with 4 processor cores that also ran the program that made the visits:
+
+| People at the same time | Pages opened | 95 of 100 pages were there within |
+| --- | --- | --- |
+| 60, one page about every 3 seconds | Lists, dashboard, participants, reports | 0.5 seconds |
+| The same, while complete journeys were being saved | The same | 1.1 seconds |
+| 120 | The same | 4 seconds |
+| 10 managers, each with 2,000 participants | The same | 0.5 seconds |
+
+**Security scan**: SCANRESULT
 
 ## 2. Acceptance tests of the specification
 
@@ -51,6 +76,8 @@ Also done by hand:
 
 | Area | Included |
 | --- | --- |
+| Server | Installation with one command, HTTPS, backups every night, updates that are undone when they fail, new keys, address for monitoring. The demonstration can be added, but only after its owner allows it in the settings. |
+| Phones | Screens for a width of 360 px and up, an icon on the home screen |
 | Access | Sign-in by invitation, five roles, several organisations for one person, language choice, new password, suspension that works at once |
 | Two-step sign-in | A code from an authenticator app after the password, up to five devices. An organisation can ask it of administrators, of staff or of everyone, and the database refuses whoever has not set it up. |
 | Email (optional, off as delivered) | Invitations, a link for a forgotten password, and notices about changes to an account. Nothing goes to participants. |
@@ -70,12 +97,16 @@ Also done by hand:
 ## 4. Not built
 
 - Upload of evidence files. A text reference can be entered.
-- Automatic backups. `npm run db:backup` works by hand, for the local database only.
+- A message to somebody when the server stops. The address `/api/health` can be watched by another program.
+- Copies of the backups in another place. The server makes them on its own disk, and [docs/SERVER.md](docs/SERVER.md) shows how to fetch them.
+- Consent by a parent or guardian. Age bands start at 18.
 - Everything in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## 5. Known limits
 
-- **One computer.** The application answers only on the computer it runs on. Coaches need a server installation before they can use it on their phones.
+- **Internet connection.** Every entry needs one. If the connection fails while saving, the entries stay on the screen and can be saved again. Nothing is stored on the phone.
+- **One server.** No second server takes over when it fails. After a loss, the backup of the night before is restored on another one.
+- **IPv4 only.** The server answers visitors with IPv6 addresses only through a web server in front of it.
 - **Small groups.** The protection covers each table and pairs of reports. It does not cover every combination of district, age and sector, or knowledge from outside. Totals such as "18 of 20" stay visible, as the specification asks. See [docs/FORMULAS.md](docs/FORMULAS.md), section 9.
 - **Approval.** Unless the organisation asks for a second person, one person can submit and approve the same report. The screen warns but does not stop it.
 - **Record of readers.** It covers the pages of one participant. It does not cover lists that show names, session pages or somebody with the database password.
@@ -90,12 +121,12 @@ Also done by hand:
 
 ## 6. Not verified
 
+- A server on the internet, a real domain, a certificate that is made automatically, and processors other than x86-64
+- A Supabase project in the cloud
 - Windows, macOS, Safari, Firefox, Edge and real phones
-- Installation on a server, HTTPS with a real certificate, and a Supabase project in the cloud
-- The Malay wording, by a native speaker
+- The Malay wording, by a native speaker. The [README](README.md) explains how somebody can correct it in a spreadsheet.
 - Use with a screen reader by a person. Only automatic accessibility checks were done, on every page.
-- Many people working at the same time
-- Email through a real mail server. It was tested with a mail catcher on the same computer.
+- Email through a real mail server. It was tested with a mail catcher on the same computer, also over an encrypted connection.
 - Security, by somebody who did not build the application
 - Compliance with any law or research ethics rule. Software cannot show that.
 
@@ -116,7 +147,7 @@ Also done by hand:
 
 1. Pages read data through `src/data`, always with the rights of the signed-in person and always limited to the active organisation.
 2. Every change goes through `memberAction`, `platformAction` or `personalAction` in `src/server/action.ts`. Changes that touch several tables are functions in the database.
-3. The secret key gives full access to the database. Only invitations, the approval of a report, the count of sign-in attempts and forgotten passwords use it (`privilegedClient`). It also encrypts searched names in addresses.
+3. The secret key gives full access to the database. Only invitations, the approval of a report, the count of sign-in attempts, forgotten passwords and the check at `/api/health` use it (`privilegedClient`). It also encrypts searched names in addresses.
 4. Figures are calculated in `src/domain/metrics` and nowhere else. Raise `FORMULA_VERSION` when a result can change.
 5. Every text exists in both languages in `src/i18n/messages`. A test compares them.
 6. A page with a loading screen checks access in its layout (`src/server/gates.tsx`). Otherwise the answer is already sent as 200 before access is refused.
@@ -141,9 +172,28 @@ Then describe the new columns in `docs/DATA_DICTIONARY.md`. `npm test` names the
 E2E_BASE_URL=http://127.0.0.1:3000 npm run test:e2e -- tests/e2e/journey.spec.ts
 ```
 
+**A trial of the server installation** on the same computer, in the folder `deploy`. It uses the ports 18443, 18080, 18000 and 15432 and does not touch the local database:
+
+```bash
+DOMAIN=localhost CERTIFICATE=trial HTTPS_PORT=18443 HTTP_PORT=18080 COMPOSE_FILE=compose.yml:compose.https.yml:compose.test.yml ./impact360.sh setup
+```
+
+```bash
+./impact360.sh start
+```
+
+Then, in the folder of the project:
+
+```bash
+npm run test:server
+```
+
+The tests empty the trial and add the demonstration. Remove it with `./impact360.sh delete` in the folder `deploy`, and delete the file `.env` there.
+
 **Next steps, in this order:**
 
 1. Walk through the demonstration with one manager and one coach, and write down what they stumble over.
-2. Let a native speaker correct the Malay texts in `src/i18n/messages` and the example notices.
-3. Work through the "Must" points of the production checklist: server, HTTPS, automatic backups, security check.
-4. Choose the first item of the roadmap together with the coaches.
+2. Let a native speaker correct the Malay texts and the example notices.
+3. Install a trial on a real server and open it with the coaches' own phones.
+4. Work through the other "Must" points of the production checklist, with an independent security check.
+5. Choose the first item of the roadmap together with the coaches.

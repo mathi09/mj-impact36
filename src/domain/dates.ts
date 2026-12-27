@@ -7,8 +7,9 @@ const isoParts = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "
 
 export const malaysianDate = (moment: Date = new Date()): IsoDate => isoParts.format(moment);
 
+/** A real day from 1900 to 2199. Whoever types 27 as the year into a date box gets the year 0027, which is never meant. */
 export function isIsoDate(value: unknown): value is IsoDate {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^(19|20|21)\d{2}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
@@ -60,7 +61,10 @@ const MONTH_NAMES = [
  */
 export function parseMonth(text: string): IsoDate | null {
   const value = text.trim().toLowerCase();
-  const first = (year: string, month: number) => (month >= 1 && month <= 12 ? `${year}-${String(month).padStart(2, "0")}-01` : null);
+  const first = (year: string, month: number) => {
+    const day = `${year}-${String(month).padStart(2, "0")}-01`;
+    return isIsoDate(day) ? day : null;
+  };
   let match = /^(\d{4})[-/.](\d{1,2})$/.exec(value);
   if (match) return first(match[1]!, Number(match[2]));
   match = /^(\d{1,2})[-/.](\d{4})$/.exec(value);

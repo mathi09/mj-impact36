@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AppLink } from "@/components/app-link";
 import { FilterBar } from "@/components/filter-bar";
-import { Pager } from "@/components/pager";
+import { Pager, pageNumber } from "@/components/pager";
 import { DataTable, EmptyState, Notice, PageHeader, Section, TabLinks } from "@/components/ui";
 import { loadReadings, participantCode, READING_PAGE } from "@/data/reading";
 import { loadStaff } from "@/data/staff";
@@ -25,7 +25,7 @@ export default async function ReadingPage({ searchParams }: PageProps<"/settings
     from: params.from && isIsoDate(params.from) ? params.from : undefined,
     to: params.to && isIsoDate(params.to) ? params.to : undefined,
   };
-  const { readings, total, page } = await loadReadings(db, orgId, filter, Math.max(1, Math.trunc(Number(params.page)) || 1));
+  const { readings, total, page } = await loadReadings(db, orgId, filter, pageNumber(params.page));
   const names = new Map(staff.map((s) => [s.userId, s.name]));
   const chosen = { person: filter.reader, from: filter.from, to: filter.to };
   return (

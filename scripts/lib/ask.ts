@@ -7,9 +7,11 @@ export async function askSecret(question: string): Promise<string> {
   // Before the question, so that not even a quick first letter shows.
   const prompt = createInterface({ input: process.stdin, output: nowhere, terminal: process.stdin.isTTY });
   process.stdout.write(question);
-  const answer = await prompt.question("");
+  // Without a keyboard the input ends before there is an answer.
+  const answer = await Promise.race([prompt.question(""), new Promise<null>((done) => prompt.once("close", () => done(null)))]);
   prompt.close();
   process.stdout.write("\n");
+  if (answer === null) throw new Error("Nothing was typed, so nothing was changed. Run this command in a terminal.");
   return answer;
 }
 

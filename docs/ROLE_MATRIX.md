@@ -20,7 +20,7 @@ A person can belong to several organisations with a different role in each. The 
 
 4. **The second step.** Where two-step sign-in is switched on or asked for, the database gives nothing to a session that has only the password. Someone who stole the password can read the person's own name and language and nothing else.
 
-The secret key is used on the server for five things only: accepting an invitation, storing an approved report, counting sign-in attempts, replacing a forgotten password, and the local scripts.
+The secret key is used on the server for six things only: accepting an invitation, storing an approved report, counting sign-in attempts, replacing a forgotten password, checking whether everything works, and the commands of the person who runs the installation.
 
 ## Matrix
 
@@ -139,6 +139,6 @@ Signed-in people can write these fields directly, still limited by the policies 
 ## Limits
 
 - The change history holds edits, permissions, approvals, sharing, access changes and exports. Reading is recorded only if the organisation switches it on, and only for the pages of one participant. Lists that show names are not covered.
-- An organisation administrator cannot reset a password. With email, people ask for a link themselves. Without it, the operator does it on the server with `npm run user:password`. A new password signs out the other devices and is written to the change history.
+- An organisation administrator cannot reset a password. With email, people ask for a link themselves. Without it, the person who runs the installation does it with `npm run user:password`, or on a server with `./impact360.sh password`. A new password signs out the other devices and is written to the change history.
 - After eight wrong passwords for one address within five minutes, or five wrong codes within fifteen minutes, nobody can sign in with that address for a while. The count is shared by all servers.
-- An administrator cannot switch off two-step sign-in for a lost phone. The operator does it with `npm run user:two-step`.
+- An administrator cannot switch off two-step sign-in for a lost phone. The person who runs the installation does it with `npm run user:two-step`, or on a server with `./impact360.sh two-step-off`.

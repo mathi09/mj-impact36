@@ -23,18 +23,32 @@ function contentSecurityPolicy(nonce: string): string {
   ].join("; ");
 }
 
+/** Bytes that are not text, such as %ff, cannot be part of any address here. Next.js itself would answer 500. */
+function isText(path: string): boolean {
+  try {
+    decodeURIComponent(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Refreshes the session and sets the security policy. Access itself is decided by the pages and the database. */
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const policy = contentSecurityPolicy(nonce);
-  const programme = request.nextUrl.searchParams.get("programme");
+  const asked = request.nextUrl.searchParams.get("programme");
+  // Whatever is not an ID stands for a programme that does not exist. A header could not carry every character of it.
+  const programme = asked && !UUID.test(asked) ? "unknown" : asked;
 
   const build = () => {
     const headers = new Headers(request.headers);
     headers.set("Content-Security-Policy", policy);
     headers.set("x-nonce", nonce);
     headers.set(PROGRAMME_HEADER, programme ?? "");
-    const response = NextResponse.next({ request: { headers } });
+    const response = isText(request.nextUrl.pathname)
+      ? NextResponse.next({ request: { headers } })
+      : NextResponse.rewrite(new URL("/no-such-page", request.url), { request: { headers } });
     response.headers.set("Content-Security-Policy", policy);
     response.headers.set("Cache-Control", "private, no-store");
     if (isHttps()) response.headers.set("Strict-Transport-Security", "max-age=31536000");
@@ -66,5 +80,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|api/health|icon.svg|favicon.ico|print.css).*)"],
+  matcher: ["/((?!_next/static|_next/image|api/health|icon.svg|apple-icon.png|icons/|manifest.webmanifest|favicon.ico|print.css).*)"],
 };

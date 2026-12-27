@@ -59,7 +59,7 @@ Your institution decides where participant data may be stored. See section 2 of 
 
    Then it builds the application and makes the secrets. It shows the **passphrase of the backups**. Write it down and keep it somewhere else than on this server. Without it, nobody can open a backup.
 
-3. Start it. The first time it downloads about 1 GB.
+3. Start it. The first time it downloads about 800 MB.
 
    ```bash
    ./impact360.sh start
@@ -73,7 +73,11 @@ Your institution decides where participant data may be stored. See section 2 of 
 
 5. Open the address in a browser, sign in, and set up two-step sign-in for this account under your name, Account. Then add the organisation and invite its administrator.
 
-The demonstration with its known password cannot be added on a server. For the trial, make an organisation with invented names. To begin again with empty tables afterwards, run `./impact360.sh delete`, remove the backups of the trial from the folder `backups`, and repeat steps 3 to 5.
+For the trial, make an organisation with invented names. To begin again with empty tables afterwards, run `./impact360.sh delete`, remove the backups of the trial from the folder `backups`, and repeat steps 3 to 5.
+
+### On the coaches' phones
+
+Coaches open the address in the browser of the phone and sign in. An icon on the home screen saves them typing the address: in Chrome choose "Add to Home screen" from the menu, in Safari choose Share and then "Add to Home Screen". The names of these entries can differ from version to version. It is the same application with the same sign-in, and it still needs an internet connection.
 
 ### Is everything right?
 
@@ -119,6 +123,7 @@ Run them in the folder `deploy`.
 | `./impact360.sh restore <file>` | Replaces everything with a backup. Asks first. |
 | `./impact360.sh update` | Installs the version in this folder. Makes a backup first. |
 | `./impact360.sh new-keys` | Replaces the keys for sessions. Asks first. Everyone signs in again. |
+| `./impact360.sh demo` | Deletes everything and adds the fictional demonstration. Switched off unless you allow it (section 11). |
 | `./impact360.sh delete` | Deletes the application and its data from this server. Asks first. Backups stay. |
 
 Before you use `password` or `two-step-off`, make sure that you are speaking with the right person: in person, or by calling a number that you already have.
@@ -229,3 +234,23 @@ server {
 | "The passphrase does not fit this backup" | The file comes from a server with another passphrase, or it was changed. |
 | "This backup was made with a newer version" | Install that version first, then restore. |
 | No email arrives | `./impact360.sh mail-test person@example.org` shows the answer of the mail server. |
+
+## 11. Show the demonstration on phones
+
+A separate installation can show the fictional demonstration, so that coaches try their screens on their own phones before anything real is entered. A Linux computer in the same network is enough: choose answer 4 during the setup and give the number of that computer as the address. The phones then show a warning about the certificate, which you have to accept.
+
+Never use this installation for real people. The command in step 2 deletes everything that is there, your own account included.
+
+1. Add this line to `deploy/.env`:
+
+   ```bash
+   ALLOW_DEMO_SEED=true
+   ```
+
+2. Add the demonstration. It asks for a password for all of its accounts, because everybody in the network can open the page. Then it lists the accounts.
+
+   ```bash
+   ./impact360.sh demo
+   ```
+
+Run the same command again on the day of a presentation. The dates count from the day it runs. It refuses if somebody has added an organisation that is not marked "Demonstration only".

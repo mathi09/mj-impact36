@@ -4,9 +4,12 @@ import { ButtonLink } from "./ui";
 
 const PAGE_SIZE = 50;
 
+/** The page that an address asks for. Whatever is not a sensible number means the first one. */
+export const pageNumber = (asked: string | undefined): number => (asked && /^[1-9]\d{0,5}$/.test(asked) ? Number(asked) : 1);
+
 export function pageOf<Row>(rows: Row[], requested: string | undefined): { rows: Row[]; page: number; pages: number } {
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const page = Math.min(pages, Math.max(1, Math.trunc(Number(requested)) || 1));
+  const page = Math.min(pages, pageNumber(requested));
   return { rows: rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, pages };
 }
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AuditList } from "@/components/audit-list";
 import { FilterBar } from "@/components/filter-bar";
-import { Pager } from "@/components/pager";
+import { Pager, pageNumber } from "@/components/pager";
 import { PageHeader, Section, TabLinks } from "@/components/ui";
 import { AUDIT_GROUPS, AUDIT_PAGE, isAuditGroup, loadAudit, loadReferences, type AuditGroup } from "@/data/audit";
 import { loadStaff } from "@/data/staff";
@@ -24,7 +24,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/settings/a
     from: params.from && isIsoDate(params.from) ? params.from : undefined,
     to: params.to && isIsoDate(params.to) ? params.to : undefined,
   };
-  const { events, total, page } = await loadAudit(db, orgId, filter, Math.max(1, Math.trunc(Number(params.page)) || 1));
+  const { events, total, page } = await loadAudit(db, orgId, filter, pageNumber(params.page));
   const references = await loadReferences(db, orgId, events);
   return (
     <>

@@ -4,6 +4,10 @@ set -euo pipefail
 
 started_in=$PWD
 cd "$(dirname "$(readlink -f "$0")")"
+# Docker does not notice a new file with settings. These are part of what it compares, so the web server that needs it starts again.
+export WEB_SETTINGS API_SETTINGS
+WEB_SETTINGS=$(cksum < caddy/web.caddyfile)
+API_SETTINGS=$(cksum < caddy/api.caddyfile)
 
 say() { printf '%s\n' "$@"; }
 die() { printf '%s\n' "$*" >&2; exit 1; }
@@ -35,6 +39,7 @@ Use: ./impact360.sh <command>
   backup                       Makes a backup now. One is made every night anyway
   restore <file>               Replaces everything with a backup
   update                       Installs the version of the application in this folder. Makes a backup first
+  demo                         Deletes everything and adds the fictional demonstration. Off unless .env allows it
   new-keys                     Replaces the keys for sessions. Everyone has to sign in again
   delete                       Deletes the application and all its data from this server
 TEXT
@@ -222,6 +227,7 @@ case $command in
   backup) need_setup; tool backup.mjs backup ;;
   restore) restore "$@" ;;
   update) update ;;
+  demo) need_setup; tool reset-demo.mjs "$@" ;;
   new-keys) new_keys "$@" ;;
   delete) delete "$@" ;;
   "" | help | -h | --help) usage ;;

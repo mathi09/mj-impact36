@@ -1,5 +1,5 @@
 import { env } from "@/server/env";
-import { separateClient } from "@/server/supabase";
+import { privilegedClient } from "@/server/supabase";
 
 const REMEMBER_MS = 5_000;
 const PATIENCE_MS = 3_000;
@@ -14,11 +14,11 @@ async function works(): Promise<boolean> {
     const signal = AbortSignal.timeout(PATIENCE_MS);
     const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = env();
     const [table, accounts] = await Promise.all([
-      separateClient().from("organisations").select("id").limit(1).abortSignal(signal),
+      // With the secret key, because signing in needs it too. A visitor's question would be refused, and each refusal fills a line of the database log.
+      privilegedClient().from("organisations").select("id").limit(1).abortSignal(signal),
       fetch(new URL("/auth/v1/health", SUPABASE_URL), { headers: { apikey: SUPABASE_PUBLISHABLE_KEY }, signal, cache: "no-store" }),
     ]);
-    // A visitor may read nothing. That refusal comes from the database itself, so it is up.
-    return table.error?.code === "42501" && accounts.ok;
+    return !table.error && accounts.ok;
   } catch {
     return false;
   }

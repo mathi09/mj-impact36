@@ -187,6 +187,30 @@ test("the address of a record in another organisation shows nothing", async () =
   expect(wrong).toEqual([]);
 });
 
+test("no address, however odd, ends in an error", async () => {
+  test.setTimeout(120_000);
+  // A line break, an empty byte and an emoji: headers, dates and the database cannot hold all of these.
+  const odd = "a%0A%00%F0%9F%98%80'";
+  const names = ["cohort", "enrolment", "session", "person", "participant", "version", "wave", "from", "to", "page", "q", "when", "show", "list", "kind", "by", "target", "group", "due", "values", "kept", "tab", "copy", "p"];
+  const all = (value: string) => names.map((name) => `${name}=${value}`).join("&");
+  const wrong: string[] = [];
+  await Promise.all(
+    (["admin", "viewer", "platform"] as Role[]).map(async (role) => {
+      const paths = [...PLAIN, ...DETAIL.map(([path, roles]): [string, Role[]] => [path(mine), roles])].filter(([, roles]) => roles.includes(role)).map(([path]) => path);
+      for (const path of paths) {
+        for (const query of [`programme=${odd}`, all(odd), all("-1"), all("9999999999999999999"), all("9999-12-31")]) {
+          const response = await pages[role].request.get(`${path}${path.includes("?") ? "&" : "?"}${query}`, { maxRedirects: 0 });
+          // A page with a loading screen has already answered 200 when a part of it fails. The failure is then a number in the text.
+          if (response.status() >= 500 || /digest\\?":\\?"\d/.test(await response.text())) wrong.push(`${role} ${path} ${query.slice(0, 40)}: ${response.status()}`);
+        }
+      }
+    }),
+  );
+  expect(wrong).toEqual([]);
+  // Bytes that are not text, in place of an ID.
+  for (const path of ["/programmes/%ff%fe", "/shared-reports/%ff", "/invite/%ff", "/reset/%ff"]) expect(await status(pages.admin, path), path).toBe(404);
+});
+
 test("a coach gets nothing about a cohort that somebody else looks after", async () => {
   const hidden = await enrol(mine.ws, mine.ws.cohortB, "Peserta Kumpulan Dua");
   const assessment = await score(mine.ws, hidden.enrolmentId, "baseline", 5);

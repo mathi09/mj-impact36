@@ -43,12 +43,16 @@ x-tools: &tools
     BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE}
     BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
     BACKUP_AT: ${BACKUP_AT:-02:30}
+    APP_URL: ${APP_URL}
+    # Only on a server that will never hold real people.
+    ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-}
 
 services:
   # The only door. Holds the certificate and passes visitors on to the application.
   web:
     <<: *every-service
     image: caddy:2.11.9-alpine
+    labels: { org.impact360.settings: "${WEB_SETTINGS:-}" }
     depends_on: { app: { condition: service_started } }
     networks: [outside]
     read_only: true
@@ -106,6 +110,7 @@ services:
   api:
     <<: *every-service
     image: caddy:2.11.9-alpine
+    labels: { org.impact360.settings: "${API_SETTINGS:-}" }
     networks: [inside]
     read_only: true
     tmpfs: [/config, /data]

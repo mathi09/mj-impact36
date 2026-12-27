@@ -1,6 +1,6 @@
 # Roadmap
 
-Nothing in this document is built. The first release covers one complete path: enrolment, attendance, assessment before and after, follow-up, approval and sharing of a report.
+Nothing in this document is built. The application covers one complete path: enrolment, attendance, assessment before and after, follow-up, approval and sharing of a report, on one computer or on a server.
 
 Part 1 lists enhancements for the application. Part 2 describes the Entrepreneurial Transformation Index as a research project of its own.
 
@@ -8,7 +8,7 @@ Part 1 lists enhancements for the application. Part 2 describes the Entrepreneur
 
 ### Suggested order
 
-1. What real use needs first: a server, automatic backups and an independent security check. See [PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md).
+1. What real use needs first: a server that somebody looks after, and an independent security check. See [PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md).
 2. Offline entry, if the field trial shows that coaches lose their connection.
 3. Secure evidence uploads.
 4. Participant self-service.
@@ -24,7 +24,7 @@ Review this order after the pilot. What coaches and participants tell you should
 
 **Decide first.** Which screens work offline (attendance is the simplest start). How many days participant names may stay on a phone. What happens when a phone is lost.
 
-**What exists.** One current score for each person, version and measurement point, corrections with a reason, and a check of every permission when something is saved.
+**What exists.** One current score for each person, version and measurement point, corrections with a reason, and a check of every permission when something is saved. If the connection fails while saving, the entries stay on the screen, but they are lost when the page is closed.
 
 **To build.** An encrypted queue on the phone, an identifier for each entry so that sending it twice stores it once, and a screen for conflicts. When two people entered different scores, a person chooses. The newer entry must never win automatically.
 
@@ -38,7 +38,7 @@ Review this order after the pilot. What coaches and participants tell you should
 
 **What exists.** A text reference to the evidence, such as "Folder 3, page 12", and the distinction between self-reported and documented values.
 
-**To build.** Private storage, a check of file type, size and harmful content, removal of location data from photographs, links that expire after a few minutes, and a record of who opened a file.
+**To build.** Private storage that is part of the nightly backup, a check of file type, size and harmful content, removal of location data from photographs, links that expire after a few minutes, and a record of who opened a file.
 
 **Ready when** files follow the same access rules as the record they belong to, disappear when personal details are removed, and cannot be reached by a funder.
 

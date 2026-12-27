@@ -39,7 +39,7 @@ describe("a month in a file", () => {
     expect(parseMonth("Mac 2027")).toBe("2027-03-01");
   });
   it("is never a guess", () => {
-    for (const text of ["", "13/2027", "2027", "January", "27-Jan", "1/27", "soon", "2027-00"]) expect(parseMonth(text), text).toBeNull();
+    for (const text of ["", "13/2027", "2027", "January", "27-Jan", "1/27", "soon", "2027-00", "01/0027"]) expect(parseMonth(text), text).toBeNull();
   });
 });
 

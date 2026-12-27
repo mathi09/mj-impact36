@@ -1,6 +1,6 @@
 # Checklist before real use
 
-**As delivered, MJ Impact360 is a tested local pilot with fictional data. Do not enter real participants until the points marked "Must" are done.**
+**As delivered, MJ Impact360 is tested software with fictional data, not a running service. Do not enter real participants until the points marked "Must" are done.**
 
 This checklist helps you prepare. Completing it does not prove that you comply with a law, and it does not replace approval by your institution or a research ethics committee. Software features alone cannot give either.
 
@@ -12,9 +12,9 @@ These parts are not built. Decide for each one whether you can start without it.
 
 | Missing | What it means | Needed |
 | --- | --- | --- |
-| Access from other devices | The application answers only on the computer it runs on. A coach's phone can reach it only after it is installed on a server (section 4). | Must, for field work |
-| Automatic backups | `npm run db:backup` copies the local database by hand. | Must |
-| Monitoring | The application answers at `/api/health` whether it works, but nothing sends you a message. | Recommended |
+| A server | The folder `deploy` installs the application on a server of your own (section 4). Nobody provides that server or looks after it. | Must, for phones and for real participants |
+| Copies of the backups in another place | The server makes an encrypted backup every night, but on its own disk. | Must |
+| A message when it stops | The application answers at `/api/health` whether it works. Another program has to ask, and tell somebody. | Recommended |
 | Participants under 18 | There is no consent by a parent or guardian. Age bands start at 18. | Do not enrol anyone under 18 |
 
 ## 2. Responsibility and approval
@@ -39,38 +39,43 @@ These parts are not built. Decide for each one whether you can start without it.
 
 ## 4. Server and settings
 
-These steps were not tested, because this pilot ran only on a local computer.
+[SERVER.md](SERVER.md) describes the installation step by step. It was tried out on one computer, not on a server on the internet.
 
 - [ ] **Must. Choose where the data is stored**, with a written agreement with the provider. *Institution and technical lead.*
-- [ ] **Must. Create a new database.** It needs PostgreSQL 17 with the Supabase sign-in service and data interface, either hosted by Supabase or on your own server. Do not use the local installation: its database password and keys are the same on every computer. *Technical lead.*
-- [ ] **Must. Apply the files in `supabase/migrations` in order** and do not run the demo script. *Technical lead. Done when every file is listed as applied.*
-- [ ] **Must. Copy the sign-in settings** from `supabase/config.jsonc`: nobody can register without an invitation, and passwords have at least 10 characters with letters and digits. *Technical lead. Done when a registration request is refused.*
-- [ ] **Must. Adjust the sign-in limit of the sign-in service.** All sign-ins come from the application's server, so the service sees one address for everybody. A low limit per address would lock out a whole training room. *Technical lead.*
-- [ ] **Must. Use HTTPS.** Set `APP_URL` to the full address starting with `https://`. Session cookies are then sent over HTTPS only. *Technical lead. Done when the plain `http://` address leads to `https://`.*
-- [ ] **Must. Set the four required values** from `.env.example` on the server: `APP_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`. Leave out `DATABASE_URL` and `ALLOW_DEMO_SEED`. *Technical lead.*
-- [ ] **Must. Protect `SUPABASE_SECRET_KEY`.** Whoever has it can read everything. Keep it in a password manager, never in email or chat, and replace it when someone who knew it leaves. *Technical lead.*
-- [ ] Limit the database address to the application's server. *Technical lead.*
-- [ ] If the server stands behind a proxy of your own, set `CLIENT_ADDRESS_HEADER` to the header in which that proxy writes the visitor's address. Wrong passwords are then also counted for each address, not only for each account. *Technical lead.*
-- [ ] **Set up email** with the `SMTP_` values and `MAIL_FROM` from `.env.example`. Without it, invitation links are passed on by hand and the person who runs the server replaces forgotten passwords. *Technical lead. Done when `npm run mail:test` reaches an address outside your institution and not its folder for unwanted mail.*
+- [ ] **Must. Name the person who looks after the server**, and a deputy. It needs updates every month, copies of the backups, and somebody who answers when it stops. *Institution. Done when both have agreed.*
+- [ ] **Must. Install the application** and go through the list "Is everything right?" in section 3 of [SERVER.md](SERVER.md). *Technical lead. Done when every line of that list is true.*
+- [ ] **Must. Protect the file `deploy/.env`** and the access to the server. Whoever has either of them can read everything. Name the one or two persons who have it, and make new keys when one of them leaves. *Technical lead.*
+- [ ] **Must. Keep the passphrase of the backups in two places** that are not the server. *Technical lead. Done when somebody else has found it without help.*
+- [ ] **Set up email.** Without it, invitation links are passed on by hand and the person who runs the server replaces forgotten passwords. *Technical lead. Done when a test message reaches an address outside your institution, and not its folder for unwanted mail.*
   - Use an address of your own domain and ask your IT department to allow this server as a sender (SPF, DKIM and DMARC records). Otherwise many providers refuse the messages.
   - The mail server and its logs hold the addresses of staff and links that work for one hour or seven days. It needs the same care as the application.
-- [ ] Let a program open `/api/health` every few minutes. It answers 200 while the application, the database and the sign-in service work, and 503 otherwise. *Technical lead. Done when somebody is told after you stop the database for a test.*
-- [ ] Keep the addresses `/invite/...` and `/reset/...` out of the server's access log. An invitation works once and for seven days, a link for a new password once and for one hour. *Technical lead.*
-- [ ] Decide how long server logs are kept. The application writes error codes only, but a web server usually records IP addresses. *Technical lead.*
-- [ ] Set a monthly date for updates: `npm audit`, `npm update`, then all tests. *Technical lead.*
+- [ ] Let a program open `/api/health` every few minutes. *Technical lead. Done when somebody is told after you stop the application for a test.*
+- [ ] If another web server stands in front, keep the addresses `/invite/...` and `/reset/...` out of its access log, and decide how long that log is kept. The installation itself keeps no access log. *Technical lead.*
+- [ ] Set a monthly date for updates of the application, of Docker and of the server's own system. *Technical lead.*
+
+**Another kind of hosting**, for example a database at Supabase and the application at another provider, is possible and was not tested. It then needs all of this:
+
+- PostgreSQL 17 with the Supabase sign-in service and data interface. Never use the local installation: its database password and keys are the same on every computer.
+- The files in `supabase/migrations`, applied in order, and no demonstration.
+- The sign-in settings from `supabase/config.jsonc`. Nobody can register without an invitation, and passwords have at least 10 characters with letters and digits. Try to register and check that it is refused.
+- A sign-in limit that fits. All sign-ins come from the application's server, so the sign-in service sees one address for everybody. A low limit for each address would lock out a whole training room.
+- The four values `APP_URL` (with `https://`), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` from `.env.example`, without `DATABASE_URL` and `ALLOW_DEMO_SEED`. The secret key opens everything.
+- `CLIENT_ADDRESS_HEADER`, if a proxy of your own writes the visitor's address into a header. Wrong passwords are then also counted for each address, not only for each account.
+- A database address that only the application's server can reach.
+- Automatic backups of the provider, tried out as in section 5.
 
 ## 5. Backups and recovery
 
 - [ ] **Must. Decide two numbers:** how many hours of entered data you can afford to lose, and how many hours the application may be unavailable. *Programme manager.*
-- [ ] **Must. Set up automatic, encrypted backups** that meet these numbers, stored in another place and under another account than the database. *Technical lead.*
-- [ ] **Must. Restore a backup into an empty database before the first real participant, and again every three months.** *Technical lead. Done when all of these are true:*
+- [ ] **Must. Copy the backups to another place every day**, under another account than the server. The server makes one every night. If a day of entries is too much to lose, make more: `./impact360.sh backup` can be started by a timer. *Technical lead. Done when the copy of last night is there without anybody doing something.*
+- [ ] **Must. Restore a backup on another computer before the first real participant, and again every three months.** *Technical lead. Done when all of these are true:*
   - the number of participants, assessments and reports is the same as before,
   - an administrator, a coach and a funder can sign in and see only their own records,
   - an approved report shows "Stored copy checked: it matches the approved one."
 - [ ] **Must. Keep a removal list outside the database.** After a restore, remove again the details of everyone on it. See [RETENTION.md](RETENTION.md), section 6. *Organisation administrator.*
 - [ ] Write a one-page recovery plan: where the backups are, who has access, which commands to run, whom to call. Print it. *Technical lead.*
 
-For the local installation, `npm run db:backup` writes one file and `npm run db:restore -- backups/<file>` puts it back. Both were tested with a changed database, an empty database, a damaged file and a file from another version of the tables. The files are not encrypted.
+Backups were tested with a changed database, an empty database, a new server with other secrets, a damaged file, a wrong passphrase, and files from an older and a newer version of the tables. On a computer without a server, `npm run db:backup` makes one by hand. It is encrypted only if you set `BACKUP_PASSPHRASE` in `.env.local`.
 
 ## 6. People and access
 
@@ -90,13 +95,13 @@ A platform administrator cannot open participant records in the application. Any
 
 ## 7. Trial before opening
 
-- [ ] **Must. Let someone who did not build the application check its security** on the real server. The tests here were written together with the application. *Institution.*
+- [ ] **Must. Let someone who did not build the application check its security** on the real server. The tests here were written together with the application, and the automatic scan listed in [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md) finds only common mistakes. *Institution.*
 - [ ] **Must. Repeat the five-minute walkthrough** ([WALKTHROUGH.md](WALKTHROUGH.md)) on the server with fictional data, then delete that data. *Programme manager.*
 - [ ] **Must. Test on the coaches' own phones**, also with a weak connection. The automatic tests used Chromium at phone size, not real phones. *Coach.*
 - [ ] Test in Safari, Firefox and Edge. *Technical lead.*
 - [ ] Let someone who uses a screen reader try enrolment, attendance and assessment. Only automatic accessibility checks were done. *Programme manager.*
 - [ ] Recalculate one report by hand or in a statistics program from the exported data file. [DATA_DICTIONARY.md](DATA_DICTIONARY.md), section 2, shows how. *Researcher.*
-- [ ] Check the speed if you expect more than a few hundred participants in one programme. No load test was done. *Technical lead.*
+- [ ] Check the speed if you expect more than 60 people at the same moment. On a computer with 4 processor cores, 60 people who opened a page about every three seconds got 95 of 100 pages within half a second. With 120 people it took up to 4 seconds. A smaller server is slower. *Technical lead.*
 
 ## 8. When something goes wrong
 
@@ -105,15 +110,15 @@ A platform administrator cannot open participant records in the application. Any
   1. **Stop the access.** Suspend the member, stop sharing the report, or switch the application off.
   2. **Find out what was affected.** Settings, Change history shows what was changed. Settings, Data exports shows which files were made and for how many people. If the record of readers is switched on, Settings, Change history, Participants opened shows whose pages an account opened and on which day. It does not cover lists with names.
   3. **Tell the responsible person** in your institution the same day.
-  4. **Replace what was exposed:** passwords with `npm run user:password`, a lost phone with `npm run user:two-step`, and the secret key if it could have been seen. After a new key, an old link to a search result opens the full list.
+  4. **Replace what was exposed.** On the server: a password with `./impact360.sh password`, a lost phone with `./impact360.sh two-step-off`, and the keys with `./impact360.sh new-keys` if somebody could have seen the file `.env`. After new keys, an old link to a search result opens the full list.
   5. **Write down** what happened, when, and what you did.
   - ⚠ VERIFY: whether and how quickly you must inform the authorities, the participants and the funder.
 
 ## 9. First day
 
-1. Create the first platform administrator: `npm run platform:admin -- person@example.org "Full Name"`.
+1. Create the first platform administrator: `./impact360.sh admin person@example.org "Full Name"`.
 2. Sign in, create the organisation and invite its administrator.
 3. The administrator sets the retention period, the smallest group, the notices and the measures, and invites the staff.
 4. The programme manager creates the programme and the cohorts and assigns coaches.
 5. Enrol five people first. Compare the screen with the paper forms before you import a list.
-6. Make a backup and check that it is there.
+6. Make a backup with `./impact360.sh backup` and check that the copy in the other place arrives.

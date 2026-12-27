@@ -7,6 +7,7 @@ import { must, type Db } from "../../src/data/client";
 import type { Language, Role } from "../../src/domain/options";
 import type { Database } from "../../src/lib/database.types";
 import { newToken, sha256 } from "../../src/lib/tokens";
+import { onServer } from "./postgres";
 
 config({ path: ".env.local", quiet: true });
 
@@ -18,8 +19,12 @@ export function setting(name: string): string {
   return value;
 }
 
-/** Stops unless this is a disposable database on this computer. */
+/** Stops unless this is a disposable database: one on this computer, or a server that its owner set apart for a demonstration. */
 export function assertDisposable(): void {
+  if (onServer()) {
+    if (process.env.ALLOW_DEMO_SEED === "true") return;
+    throw new Error("The demonstration is switched off on this server. It deletes everything that is there. If this server will never hold real people, add the line ALLOW_DEMO_SEED=true to the file .env, then run the command again.");
+  }
   if (process.env.NODE_ENV === "production") throw new Error("Demo data is disabled in production.");
   if (process.env.ALLOW_DEMO_SEED !== "true") {
     throw new Error('Demo data is switched off. Set ALLOW_DEMO_SEED=true in .env.local, or run "npm run env:local".');

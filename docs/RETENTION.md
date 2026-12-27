@@ -105,14 +105,22 @@ A backup holds everything that was in the database when it was made, including d
 | Names and accounts of staff | They stay, because records show who made them. Suspending a member ends the access at once. |
 | Change history | No end date. It records which details were changed, not the names or phone numbers. A reason is stored as it was typed, so a name must never be written there. |
 | Record of who opened a participant, if switched on | Twelve months. It holds the reader, the participant and the day, for staff and participants alike. It stays when personal details are removed, because it shows only the participant code from then on. |
-| Server messages | The application writes codes of errors, never names or entered text. How long your hosting keeps them is a hosting setting. |
+| Server messages | The application writes codes of errors, never names or entered text. On a server installed as in [SERVER.md](SERVER.md), each part keeps at most 50 MB and no log of visits exists. A web server in front of it may keep one. |
 
 ## 8. At the end of a pilot
 
-When the programme file is complete and nobody needs the application any more, the whole local database can be deleted. Make sure that approved reports and data files are stored where your institution wants them. Then run:
+When the programme file is complete and nobody needs the application any more, the whole database can be deleted. Make sure that approved reports and data files are stored where your institution wants them.
+
+On a server, run this in the folder `deploy`:
+
+```bash
+./impact360.sh delete
+```
+
+On a computer with the local database, run:
 
 ```bash
 npm run db:delete
 ```
 
-The command asks you to type "delete" first. It then deletes every organisation, participant, report and account on this computer. Files in the folder `backups` stay. Delete them yourself.
+Both ask you to type "delete" first and then delete every organisation, participant, report and account. Files in the folder `backups` stay. Delete them yourself, and the copies in other places too.

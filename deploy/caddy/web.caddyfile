@@ -30,6 +30,8 @@
 	request_body {
 		max_size 5MB
 	}
+	# Browsers remember to use HTTPS only. Pages say so themselves, scripts and fonts do not.
+	header ?Strict-Transport-Security max-age=31536000
 	reverse_proxy app:3000 {
 		# The application only accepts forms that were sent from its own public address.
 		header_up X-Forwarded-Host {$PUBLIC_HOST}
@@ -41,6 +43,7 @@
 		header Content-Type "text/html; charset=utf-8"
 		header Retry-After 120
 		header Cache-Control no-store
+		header Strict-Transport-Security max-age=31536000
 		respond <<HTML
 			<!doctype html>
 			<html lang="en">
