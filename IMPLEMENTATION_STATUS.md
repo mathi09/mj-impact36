@@ -19,14 +19,21 @@ On Linux with Node.js 22, Docker 29 and Chromium, on the version described here:
 | `npm test` | 306 of 306 passed |
 | `npm run test:integration` | 133 of 133 passed |
 | `npm run build` | Passed |
-| `npm run test:e2e` | 119 of 119 passed, against the production build |
-| `npm run test:server` | The same 133 and 113 of 113, against the server installation over HTTPS. The five email tests need settings of their own and were run there separately. The test that interrupts the sign-in service runs on the local copy only; on the server this was done by hand. |
+| `npm run test:e2e` | 120 of 120 passed, against the production build |
+| `npm run test:server` | The same 133 and 114 of 114, against the server installation over HTTPS. The five email tests need settings of their own and were run there separately. The test that interrupts the sign-in service runs on the local copy only; on the server this was done by hand. |
 | `npm audit` | 0 known vulnerabilities on that day |
 
 **Results**, checked in a second way:
 
 - The results of the demonstration were worked out again from the exported data file with a separate Python program. Matched people, means, gain and the number above 50% were the same.
 - One user opened a programme with 2,010 invented people, 1,990 of them with scores before and after. The dashboard, a report, the data file and a separate calculation in the database gave the same results.
+
+**Other browsers.** The same browser tests ran in two more engines, both on Linux: WebKitGTK 2.52.6, which shares its engine with Safari, and Firefox 153. In each of them 115 of 115 passed. A small program outside this repository drives them. The other five tests need more control over a browser than that program has, so they ran in Chromium only: keeping the application on a home screen, a form sent from another website, keys and searched names in the traffic, and a form that changes while its answer is on the way. What these runs led to:
+
+- Reports printed from Safari's engine used a third of the page. Now they use the whole page, and no heading is left alone at its end.
+- In a PDF saved from Safari's engine or Firefox, digits in tables could be seen but not searched or copied. In Firefox this was also true of bold text.
+- Empty boxes for a date or time looked filled in, because Safari's engine shows today's date there in grey. The page now says that nothing is chosen.
+- When an import file was changed or deleted after it had been chosen, Firefox waited for ever or spoke of a lost connection, and Safari's engine of the wrong kind of file. The page now looks at the file before it sends anything and asks for it again.
 
 **Setting up:** the README was followed from an empty folder: install, start, add the demonstration, sign in with every account. Then a first organisation was set up from an empty database, up to the first enrolled person.
 
@@ -124,7 +131,7 @@ A scan finds typical mistakes. It is no proof that the application is secure.
 - **Wrong passwords and codes.** Eight wrong passwords for one email address within five minutes, or five wrong codes within fifteen minutes, close the sign-in for a while. Somebody who knows an address can use this to keep its owner out for some minutes.
 - **Two-step sign-in** has no recovery codes to print. Someone who loses the phone uses a second device or asks the person who runs the installation.
 - **Business values** hold the day they were asked. Values saved with version 0.1.0 do not have it, and the application leaves it empty instead of guessing.
-- **Date boxes** use the format of the browser. The chosen date is also written out in words, such as 27 December 2026.
+- **Boxes for dates and times** use the format of the browser. What was chosen is also written out in words, such as 27 December 2026 or 9.00 am.
 - **Results are descriptive.** There are no significance tests or confidence intervals, and no statement about causes.
 - **A report has one language.** Sentences that a manager writes are not translated.
 - **Secret key.** After it is replaced, old links to a search result open the full list.
@@ -133,7 +140,7 @@ A scan finds typical mistakes. It is no proof that the application is secure.
 
 - A server on the internet, a real domain, a certificate that is made automatically, and processors other than x86-64
 - A Supabase project in the cloud
-- Windows, macOS, Safari, Firefox, Edge and real phones
+- Real phones, Safari itself, Edge, Windows and macOS. Only the engine of Safari and Firefox were tried, both on Linux.
 - The Malay wording, by a native speaker. The [README](README.md) explains how somebody can correct it in a spreadsheet.
 - Use with a screen reader by a person. Only automatic accessibility checks were done, on every page.
 - Email through a real mail server. It was tested with a mail catcher on the same computer, also over an encrypted connection.

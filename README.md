@@ -160,7 +160,7 @@ The browser tests need a test browser once on each computer:
 npx playwright install chromium
 ```
 
-The tests create their own organisations and delete them afterwards. They were run on Linux with Chromium. Windows, macOS and other browsers were not tested.
+The tests create their own organisations and delete them afterwards. They were run on Linux with Chromium. How far other browsers were tried stands in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md), sections 1 and 6.
 
 ## Your own organisation
 

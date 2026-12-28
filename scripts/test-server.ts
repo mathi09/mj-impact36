@@ -17,6 +17,9 @@ const server = existsSync(`${folder}/.env`) ? parse(readFileSync(`${folder}/.env
 if (server.DOMAIN !== "localhost" || server.CERTIFICATE === "automatic" || !server.COMPOSE_FILE?.split(":").includes("compose.test.yml")) {
   throw new Error(`There is no trial installation in the folder ${folder}. IMPLEMENTATION_STATUS.md, section 8, shows how to set one up.`);
 }
+if (server.SMTP_HOST) {
+  throw new Error(`This installation sends email, and the tests invite people who do not exist. Empty SMTP_HOST in ${folder}/.env, run ./impact360.sh start there, and try again.`);
+}
 const env = {
   ...process.env,
   APP_URL: server.APP_URL,

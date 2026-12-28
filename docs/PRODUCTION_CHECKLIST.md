@@ -97,11 +97,11 @@ A platform administrator cannot open participant records in the application. Any
 
 - [ ] **Must. Let someone who did not build the application check its security** on the real server. The tests here were written together with the application, and the automatic scan listed in [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md) finds only common mistakes. *Institution.*
 - [ ] **Must. Repeat the five-minute walkthrough** ([WALKTHROUGH.md](WALKTHROUGH.md)) on the server with fictional data, then delete that data. *Programme manager.*
-- [ ] **Must. Test on the coaches' own phones**, also with a weak connection. The automatic tests used Chromium at phone size, not real phones. *Coach.*
-- [ ] Test in Safari, Firefox and Edge. *Technical lead.*
+- [ ] **Must. Test on the coaches' own phones**, also with a weak connection. The automatic tests used browsers on a computer at phone size, not real phones. *Coach.*
+- [ ] Test in Safari on an iPhone and a Mac, and in Edge. Only the engine of Safari and Firefox were tried, both on Linux. *Technical lead.*
 - [ ] Let someone who uses a screen reader try enrolment, attendance and assessment. Only automatic accessibility checks were done. *Programme manager.*
 - [ ] Recalculate one report by hand or in a statistics program from the exported data file. [DATA_DICTIONARY.md](DATA_DICTIONARY.md), section 2, shows how. *Researcher.*
-- [ ] Check the speed if you expect more than 60 people at the same moment. On a computer with 4 processor cores, 60 people who opened a page about every three seconds got 95 of 100 pages within half a second. With 120 people it took up to 4 seconds. A smaller server is slower. *Technical lead.*
+- [ ] Check the speed if you expect more than 60 people at the same moment. On a computer with 4 processor cores, 60 people who opened a page about every three seconds got 95 of 100 pages within 0.6 seconds. With 120 people it was 3.2 seconds. A smaller server is slower. *Technical lead.*
 
 ## 8. When something goes wrong
 
