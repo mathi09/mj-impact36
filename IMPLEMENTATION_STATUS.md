@@ -16,11 +16,11 @@ On Linux with Node.js 22, Docker 29 and Chromium, on the version described here:
 | --- | --- |
 | `npm run lint` | Passed, no warnings |
 | `npm run typecheck` | Passed |
-| `npm test` | UNIT of UNIT passed |
-| `npm run test:integration` | INTEGRATION of INTEGRATION passed |
+| `npm test` | 306 of 306 passed |
+| `npm run test:integration` | 133 of 133 passed |
 | `npm run build` | Passed |
-| `npm run test:e2e` | BROWSER of BROWSER passed, against the production build |
-| `npm run test:server` | The same INTEGRATION and SERVERBROWSER of SERVERBROWSER, against the server installation over HTTPS. The five email tests need settings of their own and were run there separately. The test that interrupts the sign-in service runs on the local copy only; on the server this was done by hand. |
+| `npm run test:e2e` | 119 of 119 passed, against the production build |
+| `npm run test:server` | The same 133 and 113 of 113, against the server installation over HTTPS. The five email tests need settings of their own and were run there separately. The test that interrupts the sign-in service runs on the local copy only; on the server this was done by hand. |
 | `npm audit` | 0 known vulnerabilities on that day |
 
 **Results**, checked in a second way:
@@ -46,12 +46,12 @@ On Linux with Node.js 22, Docker 29 and Chromium, on the version described here:
 
 | People at the same time | Pages opened | 95 of 100 pages were there within |
 | --- | --- | --- |
-| 60, one page about every 3 seconds | Lists, dashboard, participants, reports | 0.5 seconds |
+| 60, one page about every 3 seconds | Lists, dashboard, participants, reports | 0.6 seconds |
 | The same, while complete journeys were being saved | The same | 0.9 seconds |
-| 120 | The same | 2.2 seconds |
+| 120 | The same | 3.2 seconds |
 | 10 managers, each with 2,000 participants | The same | 0.5 seconds |
 
-Two other organisations with 2,000 people each were on the server at the same time.
+After several runs, the slowest one is given. Other organisations with more than 4,000 people were on the server at the same time.
 
 **Security scan** with OWASP ZAP, an open-source program that attacks a website on purpose. It ran on this computer against the server installation, with about 106,000 requests from signed-in accounts of every role:
 
