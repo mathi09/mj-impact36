@@ -111,7 +111,11 @@ test("a coach marks attendance on a phone and corrects a mistake", async () => {
   await manager.getByLabel("Cohort", { exact: true }).selectOption({ label: "PAGI Morning group" });
   await manager.getByLabel("Session title").fill("Selling through chat");
   await manager.getByLabel("Date", { exact: true }).fill(day(-19));
+  // Safari shows the present time in an empty box, so words say whether a time was chosen.
+  await expect(manager.getByText("No time chosen")).toHaveCount(2);
   await manager.getByLabel("Starts at").fill("09:00");
+  await expect(manager.getByText("9.00 am", { exact: true })).toBeVisible();
+  await expect(manager.getByText("No time chosen")).toHaveCount(1);
   await manager.getByLabel("Ends at").fill("08:00");
   await manager.getByLabel("Facilitator").selectOption({ label: ws.coachA.name });
   await button(manager, "Save").click();

@@ -166,7 +166,7 @@ test("an answer that somebody records in the meantime is not overwritten", async
   await expect(fact(manager, "New scores")).toHaveText("1");
   await score(ws, people.farid.enrolmentId, "post", 2, -12);
   await button(manager, "Save the answers").click();
-  await expect(manager.getByText("Nothing was saved. The record changed after you checked this file.")).toBeVisible();
+  await expect(manager.getByText("Nothing was saved. The file or the record changed after the check.")).toBeVisible();
   await expect(manager.getByRole("table", { name: "Answers that differ from the record" }).getByRole("row").nth(1)).toContainText("Farid Contoh");
   expect(await post("farid")).toEqual([2]);
 });
@@ -175,7 +175,7 @@ test("a file that changed on the computer after it was chosen never puts answers
   const folder = await mkdtemp(join(tmpdir(), "jawapan-"));
   const path = join(folder, "changed.csv");
   const start = Math.floor(Date.now() / 1000);
-  // A browser compares the time of the file in whole seconds. It sends a file with the same time, and refuses one with another.
+  // Browsers compare the time in whole seconds, or only the length. A change that keeps both is sent, and the server has to notice it.
   const write = async (seconds: number, ...lines: string[]) => {
     await writeFile(path, `${lines.join("\n")}\n`);
     await utimes(path, start + seconds, start + seconds);
@@ -204,12 +204,12 @@ test("a file that changed on the computer after it was chosen never puts answers
     await manager.getByLabel("CSV file").dispatchEvent("cancel");
     await button(manager, "Check the file").click();
     await expect(fact(manager, "New scores")).toHaveText("1");
-    // More answers than the person has seen are not saved.
-    await write(0, "Score,Participant code", `3,${farid.code}`, `4,${betty.code}`);
+    // Another score than the person has seen is not saved, and neither are more scores.
+    await write(0, "Score,Participant code", `4,${farid.code}`);
     await button(manager, "Save the answers").click();
-    await expect(fact(manager, "New scores")).toHaveText("2");
-    await expect(manager.getByText("Nothing was saved. The record changed after you checked this file.")).toBeVisible();
-    await write(5, "Score,Participant code", `3,${farid.code}`, `5,${betty.code}`);
+    await expect(manager.getByText("Nothing was saved. The file or the record changed after the check.")).toBeVisible();
+    await expect(again).toHaveCount(0);
+    await write(5, "Score,Participant code", `4,${farid.code}`, `5,${betty.code}`);
     await button(manager, "Save the answers").click();
     await expect(again).toBeVisible();
     await chooseFile(manager, "CSV file", path);
@@ -222,6 +222,29 @@ test("a file that changed on the computer after it was chosen never puts answers
   } finally {
     await rm(folder, { recursive: true });
   }
+});
+
+test("a result names the point it was made for, even if the form shows another one by then", async () => {
+  await go(manager, PAGE);
+  const point = manager.getByLabel("Measurement point");
+  await point.selectOption({ label: "30-day follow-up" });
+  await manager.getByLabel("CSV file").setInputFiles(file("one.csv", [`${people.farid.code},UJ-B,${typed},3`]));
+  // Only a score was filled in, so nobody is asked for the month of a business value.
+  await expect(manager.getByText("1 row found")).toBeVisible();
+  await expect(manager.getByLabel("Month of the business values")).toHaveCount(0);
+  // Somebody changes the form while the answer is on its way.
+  await manager.route(`**${PAGE}`, async (route) => {
+    await point.selectOption({ label: "90-day follow-up" });
+    await route.continue();
+  });
+  await button(manager, "Check the file").click();
+  await expect(manager.getByText("Result for 30-day follow-up.")).toBeVisible();
+  await manager.unroute(`**${PAGE}`);
+  // The person looked at another point than the form shows now, so nothing is saved.
+  await button(manager, "Save the answers").click();
+  await expect(manager.getByText("Result for 90-day follow-up.")).toBeVisible();
+  await expect(manager.getByText("Nothing was saved. The file or the record changed after the check.")).toBeVisible();
+  expect(must(await ws.manager.db.from("assessments").select("id").in("wave_id", [ws.waves.fu30!, ws.waves.fu90!]))).toEqual([]);
 });
 
 test("a phone in Bahasa Melayu reads a file with Malay headings and answers", async ({ browser }) => {

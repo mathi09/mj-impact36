@@ -120,16 +120,19 @@ function useUnsavedGuard(dirtyRef: RefObject<boolean>, active: boolean) {
 
 type Failure = Extract<ActionResult, { ok: false }> & { loose: [string, string][] };
 
-/** A browser refuses to send a file that was saved again or moved after it was chosen. Trying again would never help. */
+/**
+ * Finds a file that was saved again or moved after it was chosen. Browsers
+ * refuse to send such a file, and Firefox waits for ever without saying so.
+ */
 async function changedFile(data: FormData): Promise<string | undefined> {
   for (const [name, value] of data) {
-    // A field without a file has no name. A file that is gone looks empty.
-    if (!(value instanceof File) || !value.name) continue;
-    const bytes = await value.slice(0, 1).arrayBuffer().then(
-      (part) => part.byteLength,
-      () => 0,
+    if (!(value instanceof File)) continue;
+    // Chrome and Safari no longer read it. Firefox reads the new content but still knows the old size.
+    const length = await value.arrayBuffer().then(
+      (content) => content.byteLength,
+      () => -1,
     );
-    if (bytes === 0) return name;
+    if (length !== value.size) return name;
   }
 }
 
@@ -179,12 +182,12 @@ export function ActionForm({
       const data = new FormData(element, submitter);
       start(async () => {
         let result: ActionResult;
+        const changed = await changedFile(data);
         try {
-          result = await action(data);
+          result = changed ? { ok: false, fieldErrors: { [changed]: t("errors.fileChanged") } } : await action(data);
         } catch {
           // Entries stay in the form, so pressing the button again is a retry.
-          const changed = await changedFile(data);
-          result = changed ? { ok: false, fieldErrors: { [changed]: t("errors.fileChanged") } } : { ok: false, formError: t("errors.network") };
+          result = { ok: false, formError: t("errors.network") };
         }
         if (!result.ok) {
           // Errors for values without a visible field are listed at the top instead.
@@ -387,15 +390,24 @@ export function FileField({ name, label, hint, className, accept, problem, onFil
   );
 }
 
-/** The browser decides how a date box looks. The line below it spells the date out, so 3/4 is never a guess. */
-export function DateField({ name, label, hint, optional, className, defaultValue, onChange, ...props }: InputProps) {
+/**
+ * The browser decides how these boxes look, and some show today's date or the
+ * present time in an empty one. The line below says in words what was chosen,
+ * so 3/4 is never a guess and an empty box is never taken for a filled one.
+ */
+function SpelledField({ type, name, label, hint, optional, className, defaultValue, onChange, ...props }: InputProps & { type: "date" | "time" }) {
   const { id, error, control } = useField(name, hint);
-  const { dateLong } = useI18n();
+  const { t, dateLong, time } = useI18n();
   const [value, setValue] = useState(String(defaultValue ?? ""));
+  const words = () => {
+    if (!value) return t(type === "date" ? "form.noDate" : "form.noTime");
+    if (type === "time") return time(value);
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? dateLong(value) : "";
+  };
   return (
     <Shell {...{ id, name, label, hint, optional, className, error }}>
       <input
-        type="date"
+        type={type}
         className="input"
         aria-required={!optional}
         defaultValue={defaultValue}
@@ -407,11 +419,14 @@ export function DateField({ name, label, hint, optional, className, defaultValue
         {...control}
       />
       <p className="mt-1 min-h-5 text-sm text-muted" aria-live="polite">
-        {/^\d{4}-\d{2}-\d{2}$/.test(value) ? dateLong(value) : ""}
+        {words()}
       </p>
     </Shell>
   );
 }
+
+export const DateField = (props: InputProps) => <SpelledField {...props} type="date" />;
+export const TimeField = (props: InputProps) => <SpelledField {...props} type="time" />;
 
 export function ChoiceField({
   name,

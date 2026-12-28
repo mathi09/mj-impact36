@@ -88,6 +88,8 @@ export interface AnswerDifference {
 /** What a file would do, before anything is saved. */
 export interface AnswerCheck {
   kind: "check";
+  /** The measurement point that was looked at. The form may show another one when the answer arrives. */
+  wave: string;
   /** Comes back with the same file to save it. null when no row can be saved. */
   check: string | null;
   /** The record changed between the check and the attempt to save. */
@@ -104,6 +106,7 @@ export interface AnswerCheck {
 }
 export interface AnswersSaved {
   kind: "saved";
+  wave: string;
   scores: number;
   values: number;
   replaced: number;

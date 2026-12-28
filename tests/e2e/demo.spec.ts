@@ -150,7 +150,10 @@ test("a report prints on A4 without the controls of the screen", async () => {
   await admin.emulateMedia({ media: "print" });
   await expect(admin.getByRole("navigation").first()).toBeHidden();
   await expect(admin.getByRole("button", { name: "Print or save as PDF" })).toBeHidden();
+  // Safari keeps the layout of a wide window while it prints. The report has to use the whole width all the same.
+  expect((await admin.getByTestId("report-copy").boundingBox())!.width, "the whole width").toBe(admin.viewportSize()!.width);
   await expect(admin.getByTestId("report-copy").getByText("+4.55 points").first()).toBeVisible();
+  await expect(admin.getByRole("table").first(), "digits that can be copied from the file").toHaveCSS("font-variant-numeric", "normal");
   const pdf = (await admin.pdf({ preferCSSPageSize: true, printBackground: true })).toString("latin1");
   await admin.emulateMedia({ media: null });
   const sizes = [...pdf.matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/g)].map((m) => `${Math.round(Number(m[1]))}x${Math.round(Number(m[2]))}`);

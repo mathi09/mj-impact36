@@ -99,7 +99,7 @@ export const importAnswers = memberAction(
         ...(scores > 0 ? [i18n.n("answerImport.scores", scores)] : []),
         ...(values > 0 ? [i18n.n("answerImport.values", values)] : []),
       ]);
-      return { message: what ? "answerImport.saved" : "answerImport.savedNone", values: { what }, data: { kind: "saved", scores, values, replaced } };
+      return { message: what ? "answerImport.saved" : "answerImport.savedNone", values: { what }, data: { kind: "saved", wave: input.wave_id, scores, values, replaced } };
     }
 
     const byRow = new Map(filled.map((r) => [r.row, r]));
@@ -121,6 +121,7 @@ export const importAnswers = memberAction(
     return {
       data: {
         kind: "check",
+        wave: input.wave_id,
         check: answer?.check ?? null,
         changed: answer?.changed ?? false,
         newScores: answer?.new_scores ?? 0,

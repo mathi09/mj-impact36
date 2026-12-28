@@ -326,12 +326,14 @@ test("the record of who opened a participant names the reader and the day", asyn
   await coach.context().close();
   await go(admin, `/participants/${participantId}`);
   await admin.getByRole("link", { name: "Who opened this participant" }).click();
+  await admin.waitForURL(/\/settings\/audit\/reading/);
   await ready(admin);
   const lines = admin.getByRole("table", { name: "Participants opened" }).getByRole("row");
   await expect(lines).toHaveCount(3);
   await expect(lines.filter({ hasText: "Ujian Pembimbing Satu" })).toHaveCount(1);
   await expect(lines.filter({ hasText: "Ujian Pentadbir" })).toHaveCount(1);
   await expect(admin.locator("main"), "the list shows codes, not names").not.toContainText("Mariam");
+  for (const name of ["From", "To"]) await expect(admin.getByLabel(name, { exact: true })).toHaveAccessibleDescription("no limit");
   // The second date is entered while the page still loads for the first one, and both count.
   await admin.getByLabel("From").fill(addDays(malaysianDate(), -9));
   await admin.getByLabel("To", { exact: true }).fill(addDays(malaysianDate(), -8));

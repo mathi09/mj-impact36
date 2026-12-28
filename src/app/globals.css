@@ -80,7 +80,7 @@
     padding: 0.5rem 1rem;
     border: 1px solid transparent;
     border-radius: 0.375rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.2;
     text-align: center;
     cursor: pointer;
@@ -154,7 +154,7 @@
     border-bottom: 1px solid var(--color-field);
     color: var(--color-muted);
     font-size: 0.875rem;
-    font-weight: 650;
+    font-weight: 600;
     text-align: left;
     vertical-align: bottom;
   }
@@ -279,6 +279,10 @@
   .no-print {
     display: none !important;
   }
+  /* Safari keeps the layout of a wide window while it prints. Without this, the page would slip into the narrow column of the hidden menu. */
+  .print-flow {
+    display: block !important;
+  }
   .print-plain {
     border: 0 !important;
     padding: 0 !important;
@@ -292,10 +296,25 @@
   .data-table thead {
     break-after: avoid;
   }
+  /* Safari does not know the rule above. A heading that counts as taller than it looks has the same effect. */
+  article :is(h2, h3, .keep-with-next) {
+    break-inside: avoid;
+  }
+  article :is(h2, h3, .keep-with-next)::after {
+    content: "";
+    display: block;
+    height: 25mm;
+    margin-bottom: -25mm;
+  }
   .keep-together,
   .data-table tr,
   figure {
     break-inside: avoid;
+  }
+  /* Digits of equal width get lost when Firefox and Safari save a PDF: they can be seen, but not searched or copied. */
+  .data-table,
+  .tabular-nums {
+    font-variant-numeric: normal !important;
   }
   /* Names of measures and groups should not be squeezed into one word per line. */
   .data-table tbody :is(th, td):first-child {

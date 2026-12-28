@@ -54,6 +54,8 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
 
 /** What an automatic check can find in the page as it is now, an open dialog included. It does not replace a person with a screen reader. */
 export async function accessibilityProblems(page: Page): Promise<string[]> {
+  // The title of a new page arrives a moment after its content.
+  await expect(page).toHaveTitle(/\w/);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   return violations.map((v) => `${new URL(page.url()).pathname} ${v.id}: ${v.nodes[0]?.html.slice(0, 180)}`);
 }

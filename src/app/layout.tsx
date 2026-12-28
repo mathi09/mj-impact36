@@ -7,15 +7,22 @@ import { getI18n } from "@/server/i18n";
 import "./globals.css";
 
 // Atkinson Hyperlegible Next keeps similar letters and digits apart on small screens in the field.
+// One file for each weight: with a single file for all, Firefox saves bold text in a PDF as shapes that nobody can search or copy.
 const atkinson = localFont({
-  src: "./fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2",
-  weight: "200 800",
+  src: [
+    { path: "./fonts/atkinson-hyperlegible-next-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/atkinson-hyperlegible-next-latin-600-normal.woff2", weight: "600" },
+    { path: "./fonts/atkinson-hyperlegible-next-latin-700-normal.woff2", weight: "700" },
+  ],
   variable: "--font-atkinson",
   display: "swap",
 });
 const atkinsonExtended = localFont({
-  src: "./fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2",
-  weight: "200 800",
+  src: [
+    { path: "./fonts/atkinson-hyperlegible-next-latin-ext-400-normal.woff2", weight: "400" },
+    { path: "./fonts/atkinson-hyperlegible-next-latin-ext-600-normal.woff2", weight: "600" },
+    { path: "./fonts/atkinson-hyperlegible-next-latin-ext-700-normal.woff2", weight: "700" },
+  ],
   variable: "--font-atkinson-ext",
   display: "swap",
   preload: false,

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { RosterChoice } from "@/data/sessions";
 import { AppLink } from "./app-link";
-import { ActionForm, ChoiceField, DateField, SelectField, SubmitButton, TextAreaField, TextField, useFormState, type FormAction } from "./form";
+import { ActionForm, ChoiceField, DateField, SelectField, SubmitButton, TextAreaField, TextField, TimeField, useFormState, type FormAction } from "./form";
 import { useI18n } from "./i18n-provider";
 import { Section } from "./ui";
 
@@ -113,8 +113,8 @@ export function SessionForm({
         <TextField name="title" label={t("sessions.name")} defaultValue={values?.title} maxLength={200} className="sm:col-span-2" />
         <DateField name="session_date" label={t("sessions.date")} defaultValue={values?.session_date ?? today} />
         <div className="grid grid-cols-2 gap-3">
-          <TextField name="starts_at" type="time" label={t("sessions.startsAt")} defaultValue={values?.starts_at?.slice(0, 5)} optional />
-          <TextField name="ends_at" type="time" label={t("sessions.endsAt")} defaultValue={values?.ends_at?.slice(0, 5)} optional />
+          <TimeField name="starts_at" label={t("sessions.startsAt")} defaultValue={values?.starts_at?.slice(0, 5)} optional />
+          <TimeField name="ends_at" label={t("sessions.endsAt")} defaultValue={values?.ends_at?.slice(0, 5)} optional />
         </div>
         <SelectField
           name="facilitator"

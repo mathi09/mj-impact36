@@ -45,12 +45,17 @@ export function ReportView({ report, state, level = 2 }: { report: ReportDocumen
       </header>
       {report.sections.map((section) => (
         <section key={section.id} aria-labelledby={`report-${section.id}`} className="mt-8">
-          <Heading id={`report-${section.id}`} className="mb-3 text-lg font-bold text-navy">
-            {section.title}
-          </Heading>
           <div className="space-y-4">
             {section.blocks.map((block, index) => (
-              <BlockView key={index} block={block} heading={section.title} />
+              <div key={index} className={isShort(block) ? "keep-together" : ""}>
+                {/* In one piece with what follows, so that no heading is left alone at the end of a page. */}
+                {index === 0 && (
+                  <Heading id={`report-${section.id}`} className="mb-3 text-lg font-bold text-navy">
+                    {section.title}
+                  </Heading>
+                )}
+                <BlockView block={block} heading={section.title} />
+              </div>
             ))}
           </div>
         </section>
@@ -62,6 +67,24 @@ export function ReportView({ report, state, level = 2 }: { report: ReportDocumen
   );
 }
 
+/** Short enough to stay on one page. A longer block may go on over the next one. */
+function isShort(block: Block): boolean {
+  switch (block.type) {
+    case "text":
+      return block.text.length <= 900;
+    case "facts":
+      return block.items.length <= 6;
+    case "table":
+      return block.rows.length <= 12;
+    case "paired":
+      return block.chart.rows.length <= 12;
+    case "list":
+      return block.items.length <= 12;
+    default:
+      return true;
+  }
+}
+
 function BlockView({ block, heading }: { block: Block; heading: string }) {
   switch (block.type) {
     case "text":
@@ -70,7 +93,7 @@ function BlockView({ block, heading }: { block: Block; heading: string }) {
       return <Notice tone={block.tone}>{block.text}</Notice>;
     case "stats":
       return (
-        <dl className="keep-together grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
           {block.items.map((item) => (
             <div key={item.label} className="flex min-w-0 flex-col">
               <dt className="order-2 font-semibold">{item.label}</dt>
@@ -81,14 +104,10 @@ function BlockView({ block, heading }: { block: Block; heading: string }) {
         </dl>
       );
     case "facts":
-      return (
-        <div className={block.items.length <= 6 ? "keep-together" : ""}>
-          <Facts columns={block.columns} items={block.items.map((item) => ({ label: item.label, value: <span className="whitespace-pre-line">{item.value}</span> }))} />
-        </div>
-      );
+      return <Facts columns={block.columns} items={block.items.map((item) => ({ label: item.label, value: <span className="whitespace-pre-line">{item.value}</span> }))} />;
     case "table":
       return (
-        <div className={block.rows.length <= 12 ? "keep-together" : ""}>
+        <div>
           {block.caption !== heading && (
             <p aria-hidden className="keep-with-next mb-1 font-bold">
               {block.caption}

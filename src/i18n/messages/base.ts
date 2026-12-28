@@ -46,6 +46,8 @@ export const en = {
   form: {
     optional: "optional",
     choose: "Choose",
+    noDate: "No date chosen",
+    noTime: "No time chosen",
     leaveTitle: "Leave without saving?",
     leaveBody: "What you entered on this page has not been saved.",
     leave: "Leave without saving",
@@ -404,6 +406,8 @@ export const ms: SameKeys<typeof en> = {
   form: {
     optional: "pilihan",
     choose: "Pilih",
+    noDate: "Tiada tarikh dipilih",
+    noTime: "Tiada masa dipilih",
     leaveTitle: "Keluar tanpa menyimpan?",
     leaveBody: "Maklumat yang anda masukkan di halaman ini belum disimpan.",
     leave: "Keluar tanpa menyimpan",

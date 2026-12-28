@@ -30,7 +30,9 @@ export default async function CoachingReportPage({ params }: PageProps<"/session
             {session.active.organisationName}. {data.programme.name}
           </p>
           <h2 className="mt-1 text-xl font-bold">{data.title}</h2>
-          <p className="mt-1 text-sm">{t("coaching.reportInternal")}</p>
+          <p className="mt-1 text-sm">
+            {t("coaching.reportInternal")} {t("coaching.reportPrepared", { date: date(malaysianDate()) })}.
+          </p>
         </header>
         <Facts
           columns={3}
@@ -78,7 +80,6 @@ export default async function CoachingReportPage({ params }: PageProps<"/session
             />
           )}
         </section>
-        <footer className="border-t border-line pt-3 text-sm text-muted">{t("coaching.reportPrepared", { date: date(malaysianDate()) })}</footer>
       </article>
     </>
   );

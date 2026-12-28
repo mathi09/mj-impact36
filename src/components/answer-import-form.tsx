@@ -247,11 +247,12 @@ export function AnswerImportForm({
     return t(type === "count" ? "answerImport.wholeHelp" : "answerImport.numberHelp", range(min, max));
   };
 
-  const hasMeasure = measures.some((m) => chosen[`measure_${m.id}`]);
-  const needsMonth = measures.some((m) => m.needs_month && chosen[`measure_${m.id}`]);
-  // Month, source and note belong to business values. Without such a column they would only be in the way.
+  const inFile = measures.filter((m) => example(chosen[`measure_${m.id}`]));
+  const hasMeasure = inFile.length > 0;
+  const needsMonth = inFile.some((m) => m.needs_month);
+  // Month, source and note belong to business values. The template has their columns even when only scores were filled in.
   const visible = fields.filter((field) => (field === "month" ? needsMonth : field === "source" || field === "note" ? hasMeasure : true));
-  const waveName = waves.find((w) => w.value === wave)?.label ?? "";
+  const waveName = waves.find((w) => w.value === result?.wave)?.label ?? "";
 
   return (
     <div className="space-y-6">

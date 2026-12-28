@@ -48,11 +48,15 @@ export function FilterBar({ fields, label }: { fields: FilterField[]; label: str
     <div role="group" aria-label={label} aria-busy={pending} className="no-print mb-6 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
       {fields.map((field) => (
         <div key={field.name} className={`min-w-0 ${field.name === "programme" ? "col-span-2 sm:max-w-sm sm:grow-2 sm:basis-56" : "sm:max-w-60 sm:grow sm:basis-36"}`}>
-          <label htmlFor={`${id}-${field.name}`} className="mb-1 block text-sm font-semibold text-muted">
-            {field.label}
-            {/* The browser decides how the box writes a date, so the chosen day is also spelled out. */}
-            {!field.options && field.value && <span className="font-normal"> {date(field.value)}</span>}
-          </label>
+          <div className="mb-1 flex flex-wrap gap-x-1 text-sm text-muted">
+            <label htmlFor={`${id}-${field.name}`} className="font-semibold">
+              {field.label}
+              {/* The browser decides how the box writes a date, so the chosen day is also spelled out. */}
+              {!field.options && field.value && <span className="font-normal"> {date(field.value)}</span>}
+            </label>
+            {/* Some browsers show today's date in an empty box. */}
+            {!field.options && !field.value && <span id={`${id}-${field.name}-empty`}>{t("filters.noLimit")}</span>}
+          </div>
           {field.options ? (
             <select id={`${id}-${field.name}`} className="input" disabled={!ready} value={field.value} onChange={(e) => change(field, e.target.value)}>
               {field.options.map((o) => (
@@ -68,6 +72,7 @@ export function FilterBar({ fields, label }: { fields: FilterField[]; label: str
               type="date"
               className="input"
               disabled={!ready}
+              aria-describedby={field.value ? undefined : `${id}-${field.name}-empty`}
               defaultValue={field.value}
               onBlur={(e) => e.target.value !== field.value && change(field, e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && change(field, e.currentTarget.value)}

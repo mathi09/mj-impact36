@@ -142,7 +142,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
                   {number(results.gainMean, 2, { sign: true })} <span className="text-lg font-semibold">{unit}</span>
                 </>
               ) : (
-                <span className="text-xl">{t("overview.noPairs")}</span>
+                <span className="block text-xl">{t("overview.noPairs")}</span>
               )
             }
             href={results ? people("matched") : undefined}

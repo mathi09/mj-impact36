@@ -231,7 +231,7 @@ export function TabLinks({
   // On a phone, `even` gives every tab the same width, so none is out of sight.
   const stacked = even && tabs.every((tab) => tab.count !== undefined);
   return (
-    <nav aria-label={label} className={`no-print mb-5 border-b border-line ${even ? "grid auto-cols-fr grid-flow-col sm:flex sm:gap-1" : "relative flex gap-1 overflow-x-auto"}`}>
+    <nav aria-label={label} className={`no-print mb-5 border-b border-line ${even ? "grid auto-cols-fr grid-flow-col sm:flex sm:gap-1" : "relative flex gap-1 overflow-x-auto overflow-y-hidden"}`}>
       {!even && <ShowActive active={tabs.find((tab) => tab.active)?.href} />}
       {tabs.map((tab) => (
         <AppLink
