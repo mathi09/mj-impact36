@@ -106,6 +106,44 @@ npm run demo:reset
 
 This empties the local database and adds the demonstration again. It asks first, and it refuses if the database holds an organisation that is not marked as fictional. Do this before you show the demonstration, because its dates are set relative to the day it was added. "Due today" is only true on that day.
 
+## Update from an earlier version
+
+Your data stays. Stop the application with Ctrl+C, download the new version, and open a terminal in its folder. Then run these commands one after the other.
+
+1. Install the packages.
+
+   ```bash
+   npm ci
+   ```
+
+2. Start the database. It is the same one as before, also when the new version is in another folder.
+
+   ```bash
+   npm run db:start
+   ```
+
+3. Save a copy of your data.
+
+   ```bash
+   npm run db:backup
+   ```
+
+4. Bring the database to the new version. It restarts once.
+
+   ```bash
+   npm run db:update
+   ```
+
+5. Write the local settings. A new folder has none yet.
+
+   ```bash
+   npm run env:local
+   ```
+
+Then start the application with `npm run dev`. If you only have the demonstration, run `npm run demo:reset` before that. It brings fresh dates and the examples that are new.
+
+A server is updated in another way: see [docs/SERVER.md](docs/SERVER.md).
+
 ## Install it on a server
 
 [docs/SERVER.md](docs/SERVER.md) explains it step by step. You need a Linux server with Docker and a name for the site. One command asks for the few settings, makes the secrets and starts everything:
@@ -127,7 +165,7 @@ These are for your own computer. The commands of a server are in [docs/SERVER.md
 | `npm run dev` | Starts the application for local use |
 | `npm run build`, then `npm start` | Builds and starts the faster production version |
 | `npm run db:start`, `npm run db:stop` | Starts and stops the local database |
-| `npm run db:update` | Adds the tables and rules of a newer version. Your data stays. |
+| `npm run db:update` | Restarts the local database with the settings of a newer version and adds its tables and rules. Your data stays. |
 | `npm run db:reset` | Deletes all data and builds the tables again. Asks first. |
 | `npm run db:delete` | Removes the local database from this computer. Asks first. |
 | `npm run db:backup` | Saves the local database to the folder `backups`, encrypted if you set `BACKUP_PASSPHRASE` in `.env.local` |
@@ -224,7 +262,7 @@ The permission notices, the assessment questions and the names of the measures a
 | What you see | What to do |
 | --- | --- |
 | "Docker is not running" | Start Docker and wait until it is ready. |
-| "The sign-in service cannot be reached" | The database is not running. Run `npm run db:start`. |
+| "The sign-in service cannot be reached" | The database is not running, or it is from an earlier version. Run `npm run db:start`. It says so if `npm run db:update` is needed as well. |
 | "Missing or invalid settings" | Run `npm run env:local`, then start the application again. |
 | "Too many attempts" | Wait as long as the message says. |
 | The database does not start because a port is in use | Another Supabase project is probably running. Stop it, or change the ports in `supabase/config.jsonc` and run `npm run env:local` again. |

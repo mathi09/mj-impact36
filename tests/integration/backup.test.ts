@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isRecent, makeBackup, readBackup, replaceWith, summary } from "../../scripts/lib/backup";
-import { allMigrations, applyStatements } from "../../scripts/lib/migrations";
+import { allMigrations, applyStatements, assertUpToDate, missingSteps } from "../../scripts/lib/migrations";
 import { postgres, psql } from "../../scripts/lib/postgres";
 import { must } from "../../src/data/client";
 import { createWorkspace, enrol, score, stored, type Workspace } from "../helpers/workspace";
@@ -118,6 +118,8 @@ describe("a backup that is put back", () => {
       "/dev/null",
     );
     expect(psql("select to_regclass('public.answer_imports') is null")).toBe("t");
+    expect(missingSteps()).toHaveLength(allMigrations().length - first.length);
+    expect(assertUpToDate, "the demonstration is not written into older tables").toThrow('Run "npm run db:update" first. Your data stays.');
 
     // The first release did not write down its version, later ones do.
     const old = join(folder, "old.dump");
@@ -128,6 +130,7 @@ describe("a backup that is put back", () => {
       expect(psql("select name || ', ' || two_step_for from public.organisations")).toBe("Organisasi Lama, nobody");
       expect(psql("select full_name from public.profiles")).toBe("Ujian Lama");
       expect(structure()).toEqual(expected);
+      expect(missingSteps()).toEqual([]);
     }
   });
 

@@ -37,6 +37,8 @@ On Linux with Node.js 22, Docker 29 and Chromium, on the version described here:
 
 **Setting up:** the README was followed from an empty folder: install, start, add the demonstration, sign in with every account. Then a first organisation was set up from an empty database, up to the first enrolled person.
 
+**Updating:** version 0.1.0 was installed as it was delivered, with its demonstration and one changed name. Then the steps of the README brought it to this version. Every record was still there, and all 133 database tests passed on the updated copy.
+
 **Server installation**, on the same machine:
 
 - With a certificate for trials, a certificate from files, and nginx in front. Also as an ordinary user with strict file permissions.

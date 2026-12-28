@@ -4,7 +4,7 @@
  * here, with the same list of what was done, so both tools understand each other.
  */
 import { readdirSync, readFileSync } from "node:fs";
-import { BUILDER, psql } from "./postgres";
+import { BUILDER, onServer, psql } from "./postgres";
 
 export interface Migration {
   version: string;
@@ -39,11 +39,22 @@ export const emptyHistory = `delete from ${HISTORY};\n`;
 /** The data interface keeps a list of tables and functions in memory. */
 export const announce = "notify pgrst, 'reload schema';\n";
 
+/** The steps that the database does not have yet, because it was made with an older version. */
+export function missingSteps(list = allMigrations()): Migration[] {
+  const done = new Set(psql(`select version from ${HISTORY}`).split("\n"));
+  return list.filter((m) => !done.has(m.version));
+}
+
+/** For commands that write rows. They would stop halfway in the tables of an older version. */
+export function assertUpToDate(): void {
+  if (missingSteps().length === 0) return;
+  throw new Error(`The database was made with an older version of the application. Run "${onServer() ? "./impact360.sh update" : "npm run db:update"}" first. Your data stays.`);
+}
+
 /** Brings the database up to date. Each step is done completely or not at all. */
 export function migrate(list = allMigrations()): Migration[] {
   psql(createHistory, "--single-transaction", "-o", "/dev/null");
-  const done = new Set(psql(`select version from ${HISTORY}`).split("\n"));
-  const missing = list.filter((m) => !done.has(m.version));
+  const missing = missingSteps(list);
   for (const migration of missing) {
     try {
       psql(applyStatements([migration]), "--single-transaction", "-o", "/dev/null");

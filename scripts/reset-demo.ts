@@ -7,10 +7,12 @@
 import { demoPassword, seedDemo } from "./demo/seed";
 import { confirmed } from "./lib/confirm";
 import { assertDisposable, withDatabase } from "./lib/local";
+import { assertUpToDate } from "./lib/migrations";
 import "./lib/plain-errors";
 import { onServer } from "./lib/postgres";
 
 assertDisposable();
+assertUpToDate();
 const { organisations, accounts } = await withDatabase(async (client) => ({
   organisations: (await client.query<{ name: string; is_synthetic: boolean }>("select name, is_synthetic from public.organisations order by name")).rows,
   accounts: Number((await client.query<{ count: string }>("select count(*) from auth.users")).rows[0]!.count),
