@@ -25,6 +25,16 @@ test("pages are private, cannot be framed and run only their own scripts", async
   expect(headers["x-powered-by"]).toBeUndefined();
 });
 
+test("a site with HTTPS tells the browser to use nothing else, on pages, scripts and pictures", async ({ request, baseURL }) => {
+  const script = (await (await request.get("/sign-in")).text()).match(/\/_next\/static\/[^"]+\.js/)![0];
+  const expected = baseURL!.startsWith("https:") ? "max-age=31536000" : undefined;
+  for (const path of ["/sign-in", script, "/icons/icon-192.png"]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()["strict-transport-security"], path).toBe(expected);
+  }
+});
+
 test("nobody can make an account without an invitation", async ({ request }) => {
   const api = setting("SUPABASE_URL");
   const headers = { apikey: setting("SUPABASE_PUBLISHABLE_KEY") };

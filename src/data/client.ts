@@ -42,6 +42,14 @@ export function maybe<T>(result: { data: T; error: { message: string; code?: str
   return result.data;
 }
 
+/**
+ * Whether the sign-in service said no. After no answer, a fault of its own or
+ * too many requests, nothing is known about a password or a session.
+ */
+export const refused = ({ status = 0 }: { status?: number }): boolean => status >= 400 && status < 500 && status !== 429;
+
+export const authError = ({ code = "auth" }: { code?: string }): DataError => new DataError(code, code);
+
 /** For direct updates. Row-level security skips rows without an error, so no row means it was not allowed. */
 export function changed<Row>(result: { data: Row[] | null; error: { message: string; code?: string } | null }): Row[] {
   const rows = must(result);

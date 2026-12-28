@@ -20,7 +20,7 @@ On Linux with Node.js 22, Docker 29 and Chromium, on the version described here:
 | `npm run test:integration` | INTEGRATION of INTEGRATION passed |
 | `npm run build` | Passed |
 | `npm run test:e2e` | BROWSER of BROWSER passed, against the production build |
-| `npm run test:server` | The same INTEGRATION and SERVERBROWSER of SERVERBROWSER, against the server installation over HTTPS. The five email tests need settings of their own and were run there separately. |
+| `npm run test:server` | The same INTEGRATION and SERVERBROWSER of SERVERBROWSER, against the server installation over HTTPS. The five email tests need settings of their own and were run there separately. The test that interrupts the sign-in service runs on the local copy only; on the server this was done by hand. |
 | `npm audit` | 0 known vulnerabilities on that day |
 
 **Results**, checked in a second way:
@@ -38,6 +38,7 @@ On Linux with Node.js 22, Docker 29 and Chromium, on the version described here:
 - Each program was killed while running. It started again by itself.
 - After all tests, the logs of all programs held no email address, name, secret link or session.
 - Somebody who presses Save while the server restarts gets a message, keeps the entries and can save again.
+- The sign-in service was stopped while somebody was working. The page said that it could not be loaded, and afterwards the person went on without signing in again.
 
 **Backups** were restored after the data had been changed on purpose, into an empty database, and from an older version. A damaged file, a wrong passphrase and a file from a newer version changed nothing.
 
@@ -46,11 +47,20 @@ On Linux with Node.js 22, Docker 29 and Chromium, on the version described here:
 | People at the same time | Pages opened | 95 of 100 pages were there within |
 | --- | --- | --- |
 | 60, one page about every 3 seconds | Lists, dashboard, participants, reports | 0.5 seconds |
-| The same, while complete journeys were being saved | The same | 1.1 seconds |
-| 120 | The same | 4 seconds |
+| The same, while complete journeys were being saved | The same | 0.9 seconds |
+| 120 | The same | 2.2 seconds |
 | 10 managers, each with 2,000 participants | The same | 0.5 seconds |
 
-**Security scan**: SCANRESULT
+Two other organisations with 2,000 people each were on the server at the same time.
+
+**Security scan** with OWASP ZAP, an open-source program that attacks a website on purpose. It ran on this computer against the server installation, with about 106,000 requests from signed-in accounts of every role:
+
+- The addresses of all pages, and all 84 forms that have fields. No attack got through.
+- Scripts placed in addresses and text boxes, on nine pages opened in a real browser. None ran.
+- Hidden files, lists of folders and known faults of older servers. Nothing was found.
+- It led to six corrections. Three kinds of odd addresses and invisible characters in a text ended in an error page. The HTTPS header was missing on scripts and pictures. A busy sign-in service made people look signed out. All of them now have a test.
+
+A scan finds typical mistakes. It is no proof that the application is secure.
 
 ## 2. Acceptance tests of the specification
 

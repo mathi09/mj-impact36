@@ -5,6 +5,9 @@ import { isIsoDate } from "./dates";
 /** Messages are text keys, so every form shows them in the language of the person using it. */
 const key = (message: MessageKey) => message;
 
+/** Drops characters that nobody can see but that come along when text is copied from some programs. The database refuses one of them. */
+export const visible = (value: string): string => value.replace(/[^\P{Cc}\t\n\r]/gu, "");
+
 const trimmed = z.preprocess((v) => (typeof v === "string" ? v.trim() : v === undefined || v === null ? "" : v), z.string());
 
 export const text = (max: number) => trimmed.pipe(z.string().min(1, key("errors.required")).max(max, key("errors.tooLong")));

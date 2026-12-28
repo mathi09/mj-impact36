@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { acceptWithNewAccount } from "@/data/accounts";
-import { DataError, maybe, must } from "@/data/client";
+import { authError, DataError, maybe, must, refused } from "@/data/client";
 import { LANGUAGES } from "@/domain/options";
 import { email, oneOf, password, signInCode, text, uuid } from "@/domain/validation";
 import { sha256 } from "@/lib/tokens";
@@ -29,7 +29,7 @@ export async function signIn(form: FormData): Promise<ActionResult> {
     const result = await limited("password", parsed.data.email, async () => {
       const { data, error } = await db.auth.signInWithPassword(parsed.data);
       if (!error) return { verdict: "right" as const, userId: data.user.id };
-      return { verdict: error.status && error.status < 500 && error.status !== 429 ? ("wrong" as const) : ("unknown" as const) };
+      return { verdict: refused(error) ? ("wrong" as const) : ("unknown" as const) };
     });
     if (result.verdict === "wait") return { ok: false, formError: i18n.t("auth.tooMany", { time: waitingTime(result.seconds, i18n) }) };
     if (result.verdict !== "right") return { ok: false, formError: i18n.t(result.verdict === "wrong" ? "auth.wrong" : "auth.unavailable") };
@@ -121,7 +121,7 @@ export const confirmTwoStep = personalAction("two-step.confirm", z.object({ fact
 export const removeDevice = personalAction("two-step.remove", z.object({ factor: uuid, current: z.string().min(1, "errors.required") }), async (input, session, i18n) => {
   await confirmPassword(session, input.current, i18n);
   const { error } = await session.db.auth.mfa.unenroll({ factorId: input.factor });
-  if (error) throw new DataError(error.code ?? "auth", error.code ?? "auth");
+  if (error) throw authError(error);
   // Without a device left, this session goes back to one step at once and not when it is next renewed.
   await session.db.auth.refreshSession();
   tellOwner(session, { what: "deviceRemoved", device: session.devices.find((d) => d.id === input.factor)?.name ?? "" });
@@ -145,7 +145,8 @@ export async function setLanguage(form: FormData): Promise<ActionResult> {
   const parsed = z.object({ language: oneOf(LANGUAGES) }).safeParse(readForm(form));
   if (!parsed.success) return invalid(parsed.error, await getI18n());
   (await cookies()).set(LANGUAGE_COOKIE, parsed.data.language, preferenceCookieOptions());
-  const session = await getSession();
+  // Without an answer the choice holds on this device only.
+  const session = await getSession().catch(() => null);
   if (session) {
     await session.db.from("profiles").update({ preferred_language: parsed.data.language }).eq("user_id", session.userId);
   }
@@ -170,9 +171,9 @@ export async function acceptInvitation(form: FormData): Promise<ActionResult> {
   const parsed = newAccount.safeParse(readForm(form));
   if (!parsed.success) return invalid(parsed.error, i18n);
   const { token, full_name, language } = parsed.data;
-  const invitation = await findInvitation(token);
-  if (!invitation) return { ok: false, formError: i18n.t("errors.db.invitation_not_valid") };
   try {
+    const invitation = await findInvitation(token);
+    if (!invitation) return { ok: false, formError: i18n.t("errors.db.invitation_not_valid") };
     const { organisationId } = await acceptWithNewAccount(privilegedClient(), {
       tokenHash: sha256(token),
       email: invitation.email,
@@ -224,7 +225,9 @@ export const changePassword = personalAction(
     await confirmPassword(session, input.current, i18n);
     // Every other session of this person ends with the change.
     const { error } = await session.db.auth.updateUser({ password: input.password });
-    if (error) throw new UserError(error.code === "same_password" ? "account.samePassword" : "errors.passwordRule", "password");
+    if (error?.code === "same_password") throw new UserError("account.samePassword", "password");
+    if (error?.code === "weak_password") throw new UserError("errors.passwordRule", "password");
+    if (error) throw authError(error);
     await passwordWasChanged({ id: session.userId, email: session.email, language: session.language });
     return { message: "account.passwordChanged" };
   },

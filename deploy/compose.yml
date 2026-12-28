@@ -121,7 +121,8 @@ services:
   auth:
     <<: *every-service
     image: public.ecr.aws/supabase/gotrue:v2.200.0
-    depends_on: { db: { condition: service_healthy } }
+    # Starts again with the database: a connection to the old one fails once before it is replaced.
+    depends_on: { db: { condition: service_healthy, restart: true } }
     networks: [inside]
     cap_drop: [ALL]
     # The same rules as in supabase/config.jsonc.
@@ -132,7 +133,11 @@ services:
       GOTRUE_AUDIT_LOG_DISABLE_POSTGRES: "true"
       GOTRUE_DB_DRIVER: postgres
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${AUTH_DB_PASSWORD}@db:5432/postgres
+      # Keeps connections open while they are needed. Otherwise all but two are closed after each request, and a
+      # busy server runs out of port numbers. Unused ones close soon, so that few are left over if the database stops.
       GOTRUE_DB_MAX_POOL_SIZE: "10"
+      GOTRUE_DB_MAX_IDLE_POOL_SIZE: "10"
+      GOTRUE_DB_CONN_MAX_IDLE_TIME: 10s
       API_EXTERNAL_URL: http://api:8000/auth/v1
       GOTRUE_SITE_URL: ${APP_URL}
       # Nobody can register without an invitation, and only with an email address and a password.
@@ -195,8 +200,10 @@ services:
     <<: *every-service
     image: public.ecr.aws/supabase/postgres:17.12.0.012
     networks: [inside]
-    # Messages without the rows they are about: those hold names.
-    command: [postgres, -D, /etc/postgresql, -c, log_statement=none, -c, log_error_verbosity=terse, -c, log_min_error_statement=panic]
+    # Messages without the rows they are about: those hold names. The last setting
+    # is for today's disks (SSD). Without it, the database reads the lists of all
+    # organisations to find the few rows of one.
+    command: [postgres, -D, /etc/postgresql, -c, log_statement=none, -c, log_error_verbosity=terse, -c, log_min_error_statement=panic, -c, random_page_cost=1.1]
     # Ends open connections instead of waiting for them.
     stop_signal: SIGINT
     stop_grace_period: 1m

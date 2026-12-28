@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { forbidden, redirect } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
-import { must, type Db } from "@/data/client";
+import { authError, maybe, must, refused, type Db } from "@/data/client";
 import type { Language, Role } from "@/domain/options";
 import { ORG_COOKIE } from "./cookies";
 import { requestClient } from "./supabase";
@@ -62,7 +62,9 @@ const ROLE_ORDER: Role[] = ["org_admin", "programme_manager", "coach", "viewer"]
 export const getSignIn = cache(async (): Promise<SignIn> => {
   const db = await requestClient();
   const { data, error } = await db.auth.getUser();
-  if (error || !data.user) return { state: "none" };
+  // When the service does not answer, the page fails and can be tried again. Nobody is signed out for that.
+  if (error && !refused(error)) throw authError(error);
+  if (error) return { state: "none" };
   const userId = data.user.id;
   const email = data.user.email ?? "";
   const devices = (data.user.factors ?? [])
@@ -70,20 +72,20 @@ export const getSignIn = cache(async (): Promise<SignIn> => {
     .map((f): Device => ({ id: f.id, name: f.friendly_name ?? "", since: f.created_at }))
     .sort((a, b) => a.since.localeCompare(b.since));
 
-  const [progress, profile, memberships, platform, store] = await Promise.all([
+  const [progress, person, memberships, platform, store] = await Promise.all([
     db.rpc("my_sign_in").single().then(must),
-    db.from("profiles").select("full_name, preferred_language").eq("user_id", userId).maybeSingle(),
+    db.from("profiles").select("full_name, preferred_language").eq("user_id", userId).maybeSingle().then(maybe),
     db
       .from("memberships")
       .select("organisation_id, role, organisations!inner(name, is_synthetic, min_group_size, default_language, second_approver, record_reading, archived_at)")
       .eq("user_id", userId)
       .eq("status", "active")
       .is("organisations.archived_at", null),
-    db.from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle(),
+    db.from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle().then(maybe),
     cookies(),
   ]);
   if (progress.has_device && !progress.step_done) return { state: "code", db, userId, email, devices };
-  if (!profile.data) return { state: "none" };
+  if (!person) return { state: "none" };
 
   const list = must(memberships)
     .map((m): Membership => ({
@@ -106,9 +108,9 @@ export const getSignIn = cache(async (): Promise<SignIn> => {
     db,
     userId,
     email,
-    fullName: profile.data.full_name,
-    language: profile.data.preferred_language,
-    isPlatformAdmin: Boolean(platform.data),
+    fullName: person.full_name,
+    language: person.preferred_language,
+    isPlatformAdmin: Boolean(platform),
     memberships: list,
     active: list.find((m) => m.organisationId === chosen) ?? first ?? null,
     devices,

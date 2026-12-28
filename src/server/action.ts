@@ -4,6 +4,7 @@ import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { DataError } from "@/data/client";
 import type { Role } from "@/domain/options";
+import { visible } from "@/domain/validation";
 import { MESSAGES, type I18n, type MessageKey, type Values } from "@/i18n";
 import { getI18n } from "./i18n";
 import { getSession, type MemberSession, type Session } from "./session";
@@ -31,7 +32,7 @@ export function readForm(form: FormData): Record<string, FormValue> {
   const root: Record<string, FormValue> = {};
   for (const name of new Set(form.keys())) {
     if (name.startsWith("$ACTION")) continue;
-    const values: FormValue[] = form.getAll(name);
+    const values = form.getAll(name).map((value): FormValue => (typeof value === "string" ? visible(value) : value));
     const path = name.replace(/\[\]$/, "").split(".");
     if (path.some((part) => part === "__proto__" || part === "constructor" || part === "prototype")) continue;
     let node: Record<string, FormValue> = root;

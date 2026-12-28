@@ -452,6 +452,15 @@ describe("the database itself", () => {
     ).toMatch(/23503|P0001/);
   });
 
+  it("plans the lists behind the access rules for a few rows, so that other organisations do not slow a page down", async () => {
+    // Replacing such a function without "rows" puts the estimate back to 1,000. The database then reads the enrolments of everybody.
+    const lists = await stored<{ name: string; rows: number; language: string }>(
+      "select p.proname as name, p.prorows as rows, l.lanname as language from pg_proc p join pg_language l on l.oid = p.prolang where p.pronamespace = 'app'::regnamespace and p.proretset and p.prorettype = 'uuid'::regtype",
+    );
+    expect(lists.length).toBeGreaterThanOrEqual(9);
+    expect(lists.filter((list) => list.rows >= 1000 || list.language !== "plpgsql")).toEqual([]);
+  });
+
   it("does not let anyone rewrite the change history", async () => {
     for (const statement of ["update public.audit_events set action = 'x' where organisation_id = $1", "delete from public.audit_events where organisation_id = $1"]) {
       await expect(stored(statement, [ws.orgId])).rejects.toThrow(/record_is_permanent/);

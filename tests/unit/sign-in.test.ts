@@ -1,4 +1,8 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
+import { refused } from "@/data/client";
 import { signInCode } from "@/domain/validation";
 import { clientAddress } from "@/lib/address";
 import { attemptKey, sha256 } from "@/lib/tokens";
@@ -38,4 +42,46 @@ describe("what sign-in attempts are counted under", () => {
 describe("a code from the phone", () => {
   it.each([["123456", "123456"], ["123 456", "123456"], [" 012345 ", "012345"]])("accepts %s", (typed, code) => expect(signInCode.parse(typed)).toBe(code));
   it.each(["", "12345", "1234567", "12a456", "123-456", undefined])("refuses %s", (typed) => expect(signInCode.safeParse(typed).success).toBe(false));
+});
+
+describe("an answer of the sign-in service", () => {
+  /** What the library makes of an answer. Without a status, the connection breaks. */
+  async function ask(status?: number, body = "") {
+    const server = createServer((_, answer) => {
+      if (status) answer.writeHead(status, { "content-type": body.startsWith("{") ? "application/json" : "text/html" }).end(body);
+      else answer.destroy();
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const { auth } = createClient(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, "key", { auth: { persistSession: false, autoRefreshToken: false } });
+    const user = await auth.getUser("a.b.c");
+    const signIn = await auth.signInWithPassword({ email: "coach@example.org", password: "wrong" });
+    server.close();
+    return [user.error, signIn.error];
+  }
+
+  it.each([
+    [403, '{"code":403,"error_code":"session_not_found","msg":"Session does not exist"}'],
+    [403, '{"code":403,"error_code":"user_not_found","msg":"User does not exist"}'],
+    [401, '{"code":401,"error_code":"bad_jwt","msg":"invalid JWT"}'],
+    [400, '{"code":400,"error_code":"invalid_credentials","msg":"Invalid login credentials"}'],
+  ])("%i %s is a no", async (status, body) => {
+    for (const error of await ask(status, body)) expect(error && refused(error)).toBe(true);
+  });
+
+  it.each([
+    [undefined, ""],
+    [500, '{"code":500,"error_code":"unexpected_failure","msg":"Unable to connect to the database"}'],
+    [502, "<html>Bad gateway</html>"],
+    [503, ""],
+    [504, '{"code":504,"error_code":"request_timeout","msg":"Processing this request timed out"}'],
+    [429, '{"code":429,"error_code":"over_request_rate_limit","msg":"Request rate limit reached"}'],
+    [200, "<html>Another program answered</html>"],
+  ])("%s %s says nothing about the person", async (status, body) => {
+    for (const error of await ask(status, body)) expect(error && refused(error)).toBe(false);
+  });
+
+  it("knows that nobody is signed in without asking", async () => {
+    const { error } = await createClient("http://127.0.0.1:9", "key", { auth: { persistSession: false, autoRefreshToken: false } }).auth.getUser();
+    expect(error && refused(error)).toBe(true);
+  });
 });

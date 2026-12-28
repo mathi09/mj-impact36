@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { ImportFileError, MAX_IMPORT_BYTES, readCsv, type CsvTable } from "@/domain/import";
+import { visible } from "@/domain/validation";
 import { sha256 } from "@/lib/tokens";
 import { UserError } from "./action";
 
@@ -26,7 +27,7 @@ export async function readUpload(file: File, matched: string): Promise<{ table: 
     throw error;
   }
   if (JSON.stringify(table.header) !== matched) throw new UserError("errors.fileChanged", "file");
-  return { table, name: file.name.slice(0, 200), hash: sha256(bytes) };
+  return { table, name: visible(file.name).slice(0, 200), hash: sha256(bytes) };
 }
 
 /** Which column of the file holds which field. `chosen` comes from the form as text. */

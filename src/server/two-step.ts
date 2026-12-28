@@ -1,5 +1,5 @@
 import "server-only";
-import { DataError, type Db } from "@/data/client";
+import { authError, type Db } from "@/data/client";
 import type { I18n } from "@/i18n";
 import { UserError } from "./action";
 import { limited, waitingTime, type Verdict } from "./attempts";
@@ -61,14 +61,14 @@ export interface NewDevice {
 export async function startDevice(db: Db, name: string): Promise<NewDevice> {
   // Left over from a set-up that was not finished.
   const { data: known, error: unknown } = await db.auth.mfa.listFactors();
-  if (unknown) throw new DataError(unknown.code ?? "auth", unknown.code ?? "auth");
+  if (unknown) throw authError(unknown);
   for (const factor of known.all.filter((f) => f.status !== "verified")) await db.auth.mfa.unenroll({ factorId: factor.id });
 
   const { data, error } = await db.auth.mfa.enroll({ factorType: "totp", friendlyName: name, issuer: "MJ Impact360" });
   if (error) {
     if (error.code === "mfa_factor_name_conflict") throw new UserError("twoStep.nameTaken", "name");
     if (error.code === "too_many_enrolled_mfa_factors") throw new UserError("twoStep.full");
-    throw new DataError(error.code ?? "auth", error.code ?? "auth");
+    throw authError(error);
   }
   const svg = data.totp.qr_code.slice(data.totp.qr_code.indexOf("<"));
   return { id: data.id, picture: `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`, key: data.totp.secret, link: data.totp.uri };

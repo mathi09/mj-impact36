@@ -10,7 +10,8 @@ import { getSession } from "./session";
 const getLanguage = cache(async (): Promise<Language> => {
   const saved = (await cookies()).get(LANGUAGE_COOKIE)?.value;
   if (saved === "en" || saved === "ms") return saved;
-  const session = await getSession();
+  // A message about a failure needs a language too.
+  const session = await getSession().catch(() => null);
   if (session) return session.language;
   const accepted = (await headers()).get("accept-language") ?? "";
   return /^ms\b/i.test(accepted.trim()) ? "ms" : "en";

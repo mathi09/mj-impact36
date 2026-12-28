@@ -1,5 +1,5 @@
 import "server-only";
-import { DataError, maybe, must } from "@/data/client";
+import { authError, maybe, must } from "@/data/client";
 import { passwordMail } from "@/domain/mail";
 import type { Language } from "@/domain/options";
 import { attemptKey, newToken, sha256 } from "@/lib/tokens";
@@ -37,7 +37,7 @@ export async function replacePassword(token: string, password: string): Promise<
   const { data, error } = await db.auth.admin.updateUserById(userId, { password });
   maybe(await db.rpc("settle_password_link", { p_token_hash: hash, p_done: !error }));
   if (error?.code === "weak_password") return "weak";
-  if (error) throw new DataError(error.code ?? "auth", error.code ?? "auth");
+  if (error) throw authError(error);
 
   const email = data.user.email ?? "";
   // Whoever locked themselves out by guessing can now sign in.

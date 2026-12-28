@@ -168,7 +168,7 @@ git pull
 ./impact360.sh update
 ```
 
-It builds the new version, makes a backup, changes the tables and starts again. Visitors see a short notice in both languages for some seconds. Text that somebody is typing at that moment stays on the screen and can be saved again.
+It builds the new version, makes a backup, changes the tables and starts again. Visitors see a short notice in both languages for some seconds. Text that somebody is typing at that moment stays on the screen and can be saved again. When the database itself is renewed as well, pages cannot be loaded for a few seconds before that, and "Try again" works afterwards.
 
 If a change of the tables fails, it is undone and the earlier version keeps running.
 

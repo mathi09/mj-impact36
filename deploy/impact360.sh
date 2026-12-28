@@ -145,7 +145,10 @@ update() {
   need_setup
   # A base image of your own is not fetched from the internet.
   if [ -n "$(value NODE_IMAGE)" ]; then compose --profile tools build; else compose --profile tools build --pull; fi
+  local database; database=$(compose ps --all --quiet db)
   up db
+  # In a new database container, the sign-in service has to connect again.
+  [ -z "$database" ] || [ "$database" = "$(compose ps --all --quiet db)" ] || compose restart auth
   tool backup.mjs backup
   up auth
   # Visitors see a short notice from here on, and nobody can write while the tables change.

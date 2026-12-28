@@ -151,8 +151,7 @@ These are for your own computer. The commands of a server are in [docs/SERVER.md
 | `npm run lint` and `npm run typecheck` | Code style and types | Nothing |
 | `npm test` | Calculations, import, export, reports, wording in both languages, the data dictionary | Nothing |
 | `npm run test:integration` | Access rules, workflow and demonstration figures in the database | Database with the demonstration |
-| `npm run test:e2e` | Complete journeys in a browser. Builds the application and starts it by itself on port 3100, and once more on port 3101 with a mail catcher. No message leaves the computer. | Database with the demonstration, and a test browser |
-
+| `npm run test:e2e` | Complete journeys in a browser. Builds the application and starts it by itself on port 3100, and once more on port 3101 with a mail catcher and a connection that a test can break. No message leaves the computer. | Database with the demonstration, and a test browser |
 | `npm run test:server` | The same database and browser tests against a trial of the server installation, over HTTPS | A trial installation. [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md), section 8, shows how to make one. |
 
 The browser tests need a test browser once on each computer:
@@ -273,4 +272,4 @@ The permission notices, the assessment questions and the names of the measures a
 
 ## Licence
 
-No licence has been chosen for this project. Decide on one before you share the code outside your organisation. The packages it uses are open source and keep their own licences. The typeface Atkinson Hyperlegible Next is included with its licence in the folder of the font.
+No licence has been chosen for this project yet. Until there is one, others may read the code but have no clear permission to use it. The packages it uses are open source and keep their own licences. The typeface Atkinson Hyperlegible Next is included with its licence in the folder of the font.
